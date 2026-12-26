@@ -328,7 +328,7 @@ void serve(WiFiClient &client) {
     if (strcmp(path, "/api/info")) return reply(client, 404);
     char info[320];
     snprintf(info, sizeof(info),
-      "{\"device\":\"MiniCast\",\"version\":\"0.3.2\",\"pcLayouts\":true,\"pinRequired\":false,\"sources\":true,\"faces\":true,\"side\":240,\"mode\":\"%s\","
+      "{\"device\":\"MiniCast\",\"version\":\"0.4.0\",\"pcLayouts\":true,\"boards\":true,\"pinRequired\":false,\"sources\":true,\"faces\":true,\"side\":240,\"mode\":\"%s\","
       "\"brightness\":%u,\"frames\":%lu,\"flash\":%lu,\"saved\":%s,\"unit\":\"%s\"}",
       joining ? "joining" : lan ? "lan" : "ap", unsigned(level),
       (unsigned long)frames, (unsigned long)ESP.getFlashChipRealSize(),remembered?"true":"false",ap);
@@ -354,12 +354,31 @@ void serve(WiFiClient &client) {
     if (lan || !r.restore || r.length != long(STOCK_SIZE)) return reply(client, 403);
     return restoreStock(client);
   }
-  const long bound=!strcmp(path,"/api/forecast")?1450:96;
+  const long bound=!strcmp(path,"/api/forecast")?1450:!strcmp(path,"/api/board")?MixConfig::MaxBytes:96;
   if (r.length < 1 || r.length > bound) return reply(client, 400);
   if (!block(client, r.length, millis(), 4000)) return reply(client, 408);
   char *arg = reinterpret_cast<char*>(buf);
   arg[r.length] = 0;
   if (strlen(arg) != size_t(r.length)) return reply(client, 400);
+  if(!strcmp(path,"/api/board")){
+    auto &settings=ClockApp::store;
+    if(strcmp(arg,"get")){
+      MixConfig next=settings.board;
+      if(!strcmp(arg,"off"))next.enabled=0;
+      else if(!strcmp(arg,"on")){
+        if(!next.count)return reply(client,409);
+        next.enabled=1;
+      }else if(!next.parse(arg))return reply(client,400);
+      if(!settings.save(settings.data,settings.pc,next))return reply(client,500);
+      // Saving a fallback does not interrupt a stream. A separate explicit
+      // /api/select pause is used to display this page immediately.
+      if(ClockApp::screen==ClockApp::Screen::Dial)ClockApp::show();
+    }
+    char wire[MixConfig::MaxBytes+1];
+    if(!settings.board.encode(wire,sizeof wire))return reply(client,500);
+    snprintf(arg,sizeof(buf),"{\"board\":\"%s\",\"enabled\":%s}",wire,settings.board.enabled?"true":"false");
+    return reply(client,200,arg);
+  }
   if (!strcmp(path,"/api/time")){
     if(r.length!=10||!decimal(arg)||!ClockApp::setFromPhone(strtoul(arg,nullptr,10)))return reply(client,400);
     return reply(client,200);

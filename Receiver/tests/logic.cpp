@@ -11,7 +11,8 @@ struct Flash {
   uint32_t getFlashChipRealSize(){return 4194304;}
   bool flashRead(unsigned address,uint32_t* data,size_t n){
     require(address==0x85000||address==0x86000);
-    memcpy(data,contents+address-0x85000,n);return true;
+    // Convert the flash address to an offset before forming the array pointer.
+    memcpy(data,contents+(address-0x85000),n);return true;
   }
   bool flashEraseSector(unsigned sector){
     require(sector==133||sector==134);
@@ -19,7 +20,7 @@ struct Flash {
   }
   bool flashWrite(unsigned address,uint32_t* data,size_t n){
     require(address==0x85000||address==0x86000);
-    memcpy(contents+address-0x85000,data,cut?n/2:n);return !cut;
+    memcpy(contents+(address-0x85000),data,cut?n/2:n);return !cut;
   }
 } ESP;
 #include "../src/DialSettings.h"
@@ -76,6 +77,39 @@ int main(int argc,char** argv){
   Memory::Store latest;latest.load();
   require(latest.generation==100&&latest.pc.layout==0&&latest.pc.game==0&&latest.data.face==2);
   puts("PASS PC layouts, input validation, deduplication, interrupted writes and legacy migration");
+  Memory::PcRecord previous{};
+  previous.magic=Memory::PcMagic;previous.generation=101;previous.data=s;previous.pc.layout=3;
+  previous.check=Memory::checksum(previous);memcpy(ESP.contents,&previous,sizeof previous);
+  Memory::Store current;current.load();
+  require(current.generation==101&&current.pc.layout==3&&!current.board.enabled&&!current.board.count);
+  MixConfig grid{};
+  char wire[MixConfig::MaxBytes+1];
+  require(grid.encode(wire,sizeof wire)&&!strcmp(wire,"none"));
+  const char* first="1,0A1521,1400311BAFFEA,15301108ED3FF,200122078CEFF,162122281F4C3";
+  require(grid.parse(first)&&grid.enabled&&grid.count==4&&grid.seconds());
+  require(grid.tiles[3].key==16&&grid.tiles[3].x==2&&grid.tiles[3].y==1&&grid.tiles[3].style==2);
+  require(grid.encode(wire,sizeof wire)&&!strcmp(wire,first));
+  const char* invalidBoards[]={"","1,AAAABB","1,00g000,1400311BAFFEA","1,000000,2800311BAFFEA",
+       "1,000000,1430311BAFFEA","1,000000,1400319BAFFEA","1,000000,1400011BAFFEA",
+       "1,000000,1400311BAFFEA,1600110FFFFFF","1,000000,1400311BAFFEA,"};
+  for(auto input:invalidBoards){
+    require(!grid.parse(input)&&grid.encode(wire,sizeof wire)&&!strcmp(wire,first));
+  }
+  require(current.save(current.data,current.pc,grid));
+  unsigned once=ESP.writes;
+  require(current.save(current.data,current.pc,grid)&&ESP.writes==once);
+  grid.enabled=0;
+  ESP.cut=true;require(!current.save(current.data,current.pc,grid));ESP.cut=false;
+  Memory::Store recovered;recovered.load();
+  require(recovered.pc.layout==3&&recovered.board.enabled&&recovered.board.count==4);
+  require(recovered.save(recovered.data,recovered.pc,grid));
+  Memory::Store disabled;disabled.load();
+  require(!disabled.board.enabled&&disabled.board.encode(wire,sizeof wire)&&!strcmp(wire,first));
+  strcpy(wire,"1,000000");
+  for(int i=0;i<16;i++)sprintf(wire+8+14*i,",%02d%d%d110FFFFFF",i,i%4,i/4);
+  require(grid.parse(wire)&&grid.valid()&&grid.count==16&&strlen(wire)==MixConfig::MaxBytes);
+  require(!grid.encode(wire,MixConfig::MaxBytes)&&grid.encode(wire,sizeof wire));
+  puts("PASS 0.3.2 migration, 16 cells, exact lengths, overlap, save, disable and interrupted writes");
   ESP.size=0x86000;Memory::Store bad;bad.load();require(!bad.safe&&!bad.save(s));
   puts("PASS settings validation, simulated power cut, reload, wear and flash bounds");
   Forecast::Data data;

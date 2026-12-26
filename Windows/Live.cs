@@ -21,7 +21,7 @@ internal sealed partial class Live : Form
 {
     const string AccessPoint = "192.168.4.1";
     const string LegacyVersion = "0.1.1", MultiVersion = "0.2.0", FacesVersion = "0.3.0", PublicVersion = "0.3.1";
-    const string LayoutVersion = "0.3.2";
+    const string LayoutVersion = "0.3.2", BoardVersion="0.4.0";
     static readonly Encoding Utf8 = new UTF8Encoding(false, true);
     static readonly Color Ink = Color.FromArgb(16, 42, 47);
     static readonly Color Green = Color.FromArgb(0, 109, 91);
@@ -328,7 +328,7 @@ internal sealed partial class Live : Form
 
     static bool PinFree(object version)
     {
-        return object.Equals(version, PublicVersion) || object.Equals(version, LayoutVersion);
+        return object.Equals(version, PublicVersion) || object.Equals(version, LayoutVersion) || object.Equals(version,BoardVersion);
     }
 
     static bool SourceProtocol(object version)
@@ -402,7 +402,7 @@ internal sealed partial class Live : Form
         var cycle = new Cycle {
             Multi = SourceProtocol(info["version"]),
             Public = PinFree(info["version"]),
-            PcLayouts = object.Equals(info["version"], LayoutVersion) &&
+            PcLayouts = (object.Equals(info["version"], LayoutVersion)||object.Equals(info["version"], BoardVersion)) &&
                 info.ContainsKey("pcLayouts") && object.Equals(info["pcLayouts"], true),
             Faces = (object.Equals(info["version"], FacesVersion) || PinFree(info["version"])) &&
                 info.ContainsKey("faces") && object.Equals(info["faces"], true)
@@ -602,6 +602,11 @@ internal sealed partial class Live : Form
         localEditOpen=true;
         try {
             using (var dialog=new DeskEditor(book, readMetrics, delegate(DeskBook edited) {
+                if(edited.Custom){
+                    if(MessageBox.Show(Form.ActiveForm,M("Повернутися до звичайних макетів ПК? Сторінки конструктора збережуться.","Switch back to standard PC layouts? Custom pages will be kept."),
+                        "MiniCast",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes)
+                        edited.Board.Enabled=false;
+                }
                 edited.Save(designPath);
                 book=edited;
                 DrawReadings();
@@ -616,10 +621,11 @@ internal sealed partial class Live : Form
         sourceMenu.Close();
         UiLang.UpdateLabels(this);
         UiLang.SelectorLabel(language,false);
+        UpdateBoardButton();
         if(profile==null)pcName.Text=UiLang.T("Профіль недоступний");
         SetSelection(pcLayouts,clockSelection);
         if(cast.Active){
-            normalTitle=UiLang.T("MiniCast Live 0.10.0   •   Показники ПК");
+            normalTitle=UiLang.T("MiniCast Live 0.11.0   •   Показники ПК");
             Text="● "+cast.Caption+"   •   MiniCast Live";
             thermals.Text=UiLang.T("●  Показ на годиннику   ·   ")+cast.Caption;
         }else DrawReadings();
@@ -751,7 +757,11 @@ internal sealed partial class Live : Form
             return true;
         }
         var values=readMetrics();
-        ShowImage(DashboardArt.Render(book.ForDisplay(values["fps"]!=null,clockSelection), values, DateTime.Now));
+        if(book.Custom){
+            var data=BoardReadings(values);
+            ShowImage(MixArt.Render(book.Board.Current,data,DateTime.Now));
+        }else ShowImage(DashboardArt.Render(book.ForDisplay(values["fps"]!=null,clockSelection), values, DateTime.Now));
+        UpdateBoardButton();
         lastDraw=Environment.TickCount;
         thermals.Text = "CPU " + Temp(values, "cpuTemp") + "°C    GPU " + Temp(values, "gpuTemp") +
             "°C    SSD " + Temp(values, "ssdTemp") + "°C" +
@@ -823,6 +833,7 @@ internal sealed partial class Live : Form
             multi = cycle.Multi;
             faces = cycle.Faces;
             publicClock = cycle.Public;
+            if(!sharing && cycle.PcLayouts)RefreshBoardWeather();
             // The current frame is already in flight when the heartbeat returns.
             // The next tick uses this selection without another request or a disk write.
             SetSelection(cycle.PcLayouts,cycle.Selection);
@@ -945,6 +956,11 @@ internal sealed partial class Live : Form
                 Math.Round(1000.0/cast.Interval).ToString("0");
             return;
         }
+        if(book.Custom&&!cast.Active){
+            count.ForeColor=Green;
+            count.Text=UiLang.Text("Екран ","Screen ")+(book.Board.Active+1)+UiLang.Text("   ·   Кадрів ","   ·   Frames ")+confirmed.ToString("N0");
+            return;
+        }
         count.ForeColor=clockSelection.Controlled ? Green : Muted;
         count.Text=clockSelection.Controlled
             ? UiLang.T("Керує годинник   •   Кадрів ")+confirmed.ToString("N0")
@@ -1062,24 +1078,22 @@ internal sealed partial class Live : Form
         {
             if (!String.IsNullOrEmpty(root))
             {
-                designPath = Path.Combine(root, "MiniCast", "pc-designs-v2.json");
+                designPath = Path.Combine(root, "MiniCast", "pc-designs-v3.json");
                 profile = Profile.Open(Path.Combine(root, "MiniCast"), machineName);
             }
         }
         catch (Exception) { profile = null; }
-        book = designPath!=null && !File.Exists(designPath)
-            ? DeskBook.LoadLegacy(Path.Combine(Path.GetDirectoryName(designPath),"pc-designs-v1.json"))
-            : DeskBook.Load(designPath);
+        book=LoadDesigns(designPath);
         automatic = paired && ownClock != null;
         if (automatic) unit = ownClock.ap;
         pin = code;
         host = destination;
-        Text = UiLang.T("MiniCast Live 0.10.0   •   Показники ПК");
+        Text = UiLang.T("MiniCast Live 0.11.0   •   Показники ПК");
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Segoe UI", 10);
         ForeColor = Ink;
         BackColor = Paper;
-        ClientSize = new Size(368, ownClock == null ? 608 : 642);
+        ClientSize = new Size(368, ownClock == null ? 648 : 682);
         AutoScroll=true;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MinimizeBox = true;
@@ -1104,7 +1118,7 @@ internal sealed partial class Live : Form
         edit.Cursor = preview.Cursor = Cursors.Hand;
         Place(edit, UiLang.T("Дизайн екрана"), 189, 6, 163, 33);
         edit.Click += delegate { OpenEditor(); };
-        preview.Click += delegate { OpenEditor(); };
+        preview.Click += delegate { if(book.Custom)OpenBoard();else OpenEditor(); };
         preview.SizeMode = PictureBoxSizeMode.Zoom;
         Place(preview, "", 64, 46, 240, 240);
         count.TextAlign = state.TextAlign = ContentAlignment.MiddleCenter;
@@ -1152,6 +1166,7 @@ internal sealed partial class Live : Form
         Place(castButton,UiLang.T("Екран і фото"),160,551,116,37);
         Place(mobile,"Android",281,551,71,37);
         mobile.Click+=delegate { StopCast(); OpenMobile(); };
+        SetupBoardBar();
         clockButton.BackColor=Ink;
         clockButton.ForeColor=Color.White;
         clockButton.Click+=delegate { OpenClock(); };
@@ -1168,7 +1183,7 @@ internal sealed partial class Live : Form
         sources.Click += delegate { Queue("sources"); };
         if(ownClock!=null){
             var showPair=new LinkLabel {TextAlign=ContentAlignment.MiddleCenter,LinkColor=Green};
-            Place(showPair,UiLang.T("Показати дані підключення Wi-Fi"),14,594,340,32);
+            Place(showPair,UiLang.T("Показати дані підключення Wi-Fi"),14,635,340,32);
             showPair.LinkClicked += delegate {
                 StopCast();
                 LocalPair.ShowPair(this, ownClock, unit == ownClock.ap ? host : null, publicClock);

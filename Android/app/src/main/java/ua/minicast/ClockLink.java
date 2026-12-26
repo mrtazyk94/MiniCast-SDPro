@@ -15,7 +15,7 @@ final class ClockLink {
     static final class Problem extends IOException { Problem(String why) { super(why); } }
     static final class LostReply extends IOException {}
     final String ip, name, version, mode;
-    final boolean ap, pc;
+    final boolean ap, pc, boards;
     final Network network;
     private final Context app;
 
@@ -28,6 +28,7 @@ final class ClockLink {
         version=info.getString("version");
         mode=info.getString("mode");
         pc=Boolean.TRUE.equals(info.opt("pcLayouts"));
+        boards="0.4.0".equals(version)&&pc&&Boolean.TRUE.equals(info.opt("boards"));
         ap=PanelPolicy.direct(ip,mode,name,name);
         if (!ap && !"lan".equals(mode)) throw new Problem(Lang.text("Годинник під’єднується. Повторіть пошук за 25 секунд.", "Clock is connecting. Search again in 25 seconds."));
     }
@@ -37,7 +38,7 @@ final class ClockLink {
         if (SourceProtocol.detect(data.opt("device"),data.opt("side"),data.optString("version",""),
                 data.opt("sources"),data.opt("faces"),data.opt("pinRequired")) != SourceProtocol.OPEN
                 || !PanelPolicy.unit(data.optString("unit","")))
-            throw new Problem(Lang.text("Для керування потрібна MiniCast 0.3.1 або 0.3.2. Для старих версій доступна трансляція.", "Controls require MiniCast 0.3.1 or 0.3.2. Older versions support screen mirroring."));
+            throw new Problem(Lang.text("Для керування потрібна MiniCast 0.3.1, 0.3.2 або 0.4.0. Для старих версій доступна трансляція.", "Controls require MiniCast 0.3.1, 0.3.2 or 0.4.0. Older versions support screen mirroring."));
         return data;
     }
 
@@ -45,6 +46,7 @@ final class ClockLink {
         if (!network.equals(LocalLink.localNetwork(app,ip))) throw new Problem(Lang.text("Wi-Fi змінився. Під’єднайтеся до годинника знову.", "Wi-Fi changed. Reconnect to the clock."));
         JSONObject d=info();
         if (!name.equals(d.getString("unit")) || !version.equals(d.getString("version")) ||
+                (boards && !Boolean.TRUE.equals(d.opt("boards"))) ||
                 !mode.equals(d.getString("mode")) || (ap && !PanelPolicy.direct(ip,d.getString("mode"),d.getString("unit"),name)))
             throw new Problem(Lang.text("Змінився пристрій або режим Wi-Fi. Перевірте вибір.", "The device or Wi-Fi mode changed. Check your selection."));
     }
@@ -60,12 +62,13 @@ final class ClockLink {
             case "networks": if (!ap) throw new IOException(); break;
             case "direct": if (ap) throw new IOException(); break;
             case "pc": if (!pc) throw new IOException(); break;
+            case "board": if (!boards || ap) throw new IOException(); break;
             case "dial": case "time": case "style": case "clock": case "forecast":
             case "brightness": case "home": case "sources": case "select": break;
             default: throw new IOException();
         }
         byte[] body=value.getBytes(StandardCharsets.UTF_8);
-        if (body.length==0 || body.length>("forecast".equals(command)?1450:96)) throw new IOException();
+        if (body.length==0 || body.length>("forecast".equals(command)?1450:"board".equals(command)?232:96)) throw new IOException();
         return exchange(command,body,null);
     }
 

@@ -551,7 +551,7 @@ public final class MainActivity extends Activity {
         });
         add(page, panel, 16);
         add(page, label(Lang.text("Покрокове підключення до роутера, циферблати, погода, джерела, фото й показники ПК.", "Set up Wi-Fi, clock faces, weather, sources, photos and PC metrics."), 13, MUTED, false), 7);
-        editor = secondary(Lang.text("Редагувати макети на телефоні", "Edit PC layouts on phone"));
+        editor = secondary(Lang.text("Конструктор і макети ПК", "Builder & PC layouts"));
         editor.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard();

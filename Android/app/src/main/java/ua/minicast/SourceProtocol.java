@@ -68,7 +68,7 @@ final class SourceProtocol {
                       Object pinRequired) {
         if (!"MiniCast".equals(device) || !Integer.valueOf(240).equals(side)) return UNKNOWN;
         if (Boolean.TRUE.equals(sources)) {
-            if (("0.3.1".equals(version) || "0.3.2".equals(version))
+            if (("0.3.1".equals(version) || "0.3.2".equals(version) || "0.4.0".equals(version))
                     && Boolean.TRUE.equals(faces) && Boolean.FALSE.equals(pinRequired))
                 return OPEN;
             return SOURCES;

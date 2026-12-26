@@ -7,6 +7,7 @@
 #include "DialSettings.h"
 #include "Online.h"
 #include "Faces.h"
+#include "MixFace.h"
 
 namespace ClockApp {
 inline bool due(uint32_t when) {return int32_t(millis()-when)>=0;}
@@ -122,12 +123,12 @@ inline void describe(char* out,size_t cap,const char* mode,int brightness){
     "\"weather\":%s,\"stale\":%s,\"age\":%lu,\"temp\":%d,\"feels\":%d,\"humidity\":%d,\"wind\":%d,"
     "\"low\":%d,\"high\":%d,\"code\":%d,\"sunrise\":%d,\"sunset\":%d,"
     "\"sync\":\"%s\",\"status\":\"%s\",\"activeFace\":%d,\"screen\":\"%s\",\"draws\":%lu,"
-    "\"weatherError\":%u,\"storage\":%s}"),
+    "\"weatherError\":%u,\"storage\":%s,\"custom\":%s}"),
     int(s.face),int(s.palette),boolean(s.seconds),int(s.rotation),brightness,boolean(s.enabled),lat,lon,mode,
     f.validTime?(unsigned long)t:0UL,offset(local),boolean(f.weather),boolean(f.stale),(unsigned long)age(t),
     f.temp,f.feels,f.humidity,f.wind,f.low,f.high,f.code,f.sunrise,f.sunset,
     !f.validTime?"waiting":ntp?"ntp":"phone",status,activeFace,page,(unsigned long)draws,
-    unsigned(error),boolean(store.safe));
+    unsigned(error),boolean(store.safe),boolean(store.board.enabled));
 }
 // Only called between completed HTTP requests. The frame buffer is reused
 // for the bounded forecast document. Never start TLS while streaming frames.
@@ -141,18 +142,20 @@ inline void tick(bool lan,bool joining,bool canFetch,char* scratch,size_t capaci
   }
   if(screen==Screen::Address){
     if(!lan||!due(revealUntil))return;
-    if(!validTime(time(nullptr))&&legacyMinutes<0)return;
+    if(!store.board.enabled&&!validTime(time(nullptr))&&legacyMinutes<0)return;
     show();
   }
-  if(store.data.rotation&&ms-rotationStart>=uint32_t(store.data.rotation)*1000){
+  if(!store.board.enabled&&store.data.rotation&&ms-rotationStart>=uint32_t(store.data.rotation)*1000){
     activeFace=(activeFace+1)%5;
     if((activeFace==2||activeFace==3)&&(!store.data.enabled||!hasForecast||age(time(nullptr))>=21600))activeFace=4;
     rotationStart=ms;dirty=true;
   }
   const time_t t=time(nullptr);
-  if(dirty||((store.data.seconds?t!=painted:t/60!=painted/60)&&ms-lastDrawAt>=150)){
+  bool seconds=store.board.enabled?store.board.seconds():store.data.seconds;
+  if(dirty||((seconds?t!=painted:t/60!=painted/60)&&ms-lastDrawAt>=150)){
     FaceData f;tm local={};populate(f,t,local);
-    if(!f.validTime&&legacyMinutes>=0){
+    if(store.board.enabled)MixFace::draw(store.board,f);
+    else if(!f.validTime&&legacyMinutes>=0){
       int clock=(legacyMinutes+(ms-legacyStart)/60000)%1440;
       Panel::clockFace(clock/60,clock%60);
     }else Faces::draw(f);

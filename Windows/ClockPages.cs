@@ -250,8 +250,14 @@ internal sealed partial class ClockPanel
         if(!ready||!pcLoaded||closing)return;
         var settings=new DeskSelection(layout.SelectedIndex-1,game.SelectedIndex-1);
         var values=sample();
-        var active=designs().ForDisplay(values.ContainsKey("fps")&&values["fps"]!=null,settings);
-        Picture(pcPreview,DashboardArt.Render(active,values,DateTime.Now));
+        var book=designs();
+        if(book.Custom){
+            if(dial!=null)Live.AddWeather(values,dial,DateTime.UtcNow);
+            Picture(pcPreview,MixArt.Render(book.Board.Current,values,DateTime.Now));
+        }else{
+            var active=book.ForDisplay(values.ContainsKey("fps")&&values["fps"]!=null,settings);
+            Picture(pcPreview,DashboardArt.Render(active,values,DateTime.Now));
+        }
     }
     void ReadPc(bool save)
     {
@@ -268,7 +274,8 @@ internal sealed partial class ClockPanel
                 pcLoaded=layout.Enabled=game.Enabled=true;
                 pcDirty=savePc.Enabled=syncing=false;
                 RedrawPc();
-                Note(save?UiLang.T("Збережено. Для показу виберіть ПК в «Джерелах»."):UiLang.T("Вибір діє для всіх ПК із MiniCast Live 0.8 або новішою версією."));
+                Note(designs().Custom?UiLang.Text("На цьому ПК активний конструктор. Звичайні макети можна повернути в головному вікні.","Builder is active on this PC. Restore standard layouts from the main window."):
+                    save?UiLang.T("Збережено. Для показу виберіть ПК в «Джерелах»."):UiLang.T("Вибір діє для всіх ПК із MiniCast Live 0.8 або новішою версією."));
             });
     }
 }

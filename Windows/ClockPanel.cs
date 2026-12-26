@@ -95,7 +95,7 @@ internal sealed partial class ClockPanel : Form
         this.api=api;expected=unit; initialHost=host; startConnected=known; startTab=tab;
         thisPc=source; connected=onConnected; detach=onDetach;
         designs=getBook; sample=getSample; editPc=edit;
-        Text=UiLang.T("MiniCast Live 0.10.0    •    Панель годинника");
+        Text=UiLang.T("MiniCast Live 0.11.0    •    Панель годинника");
         StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.FixedSingle;ShowInTaskbar=MaximizeBox=false;
         BackColor=Fog;ForeColor=Ink;
@@ -223,7 +223,7 @@ internal sealed partial class ClockPanel : Form
             if(closing || IsDisposed)return;
             busy=false;
             if(failed!=null)failed();
-            Note(err is NotSupportedException?UiLang.T("Для цієї панелі потрібна прошивка MiniCast 0.3.2."):
+            Note(err is NotSupportedException?UiLang.T("Для цієї панелі потрібна MiniCast 0.3.2 або 0.4.0."):
                 failure??(err is InvalidDataException?UiLang.T("Дані годинника не збігаються. Перевірте адресу та мережу."):
                 UiLang.T("Команду не підтверджено. Перевірте Wi-Fi та IP у розділі «Підключення».")),true);
         }

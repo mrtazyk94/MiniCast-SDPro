@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Locale;
 
-/** DeskBook v2 wire format. Each style owns six independent metric and color pairs. */
+/** DeskBook v2 or v3. Keep v2 byte-compatible until the first board edit. */
 final class PcBook {
     static final int LIMIT=16384;
     static final String[] METRICS={"off","cpuTemp","ssdTemp","gpuTemp","cpu","gpu","ram","ramUsed","ramFree","ramTotal",
@@ -84,10 +84,12 @@ final class PcBook {
     }
     int active;
     boolean autoGame=true;
+    PcBoard board;
     final Design[] designs=new Design[5];
     PcBook(){for(int i=0;i<5;i++)designs[i]=new Design(i);}
     private PcBook(PcBook other){
         active=other.active;autoGame=other.autoGame;
+        board=other.board==null?null:other.board.copy();
         for(int i=0;i<5;i++)designs[i]=new Design(other.designs[i]);
     }
     PcBook copy(){return new PcBook(this);}
@@ -97,7 +99,8 @@ final class PcBook {
     String toJson(){
         require(active>=0&&active<5);
         StringBuilder out=new StringBuilder(1280);
-        out.append("{\"Version\":2,\"Active\":").append(active).append(",\"AutoGame\":").append(autoGame).append(",\"Designs\":[");
+        out.append("{\"Version\":").append(board==null?2:3).append(",\"Active\":").append(active)
+                .append(",\"AutoGame\":").append(autoGame).append(",\"Designs\":[");
         for(int i=0;i<5;i++){
             Design d=designs[i];d.check(i);
             if(i!=0)out.append(',');
@@ -108,7 +111,13 @@ final class PcBook {
             for(int n=0;n<6;n++){if(n!=0)out.append(',');out.append(d.colors[n]);}
             out.append("]}");
         }
-        return out.append("]}").toString();
+        out.append(']');
+        if(board!=null){
+            out.append(",\"Board\":");
+            board.write(out);
+        }
+        require(out.length()<LIMIT);
+        return out.append('}').toString();
     }
 
     static PcBook read(InputStream input)throws IOException{
@@ -130,12 +139,13 @@ final class PcBook {
         Reader r=new Reader(s);
         PcBook b=new PcBook();
         r.expect('{');
-        int seen=0;
-        for(int i=0;i<4;i++){
+        int seen=0,version=0;
+        boolean ended=false;
+        for(int i=0;i<5;i++){
             if(i!=0)r.expect(',');
             String key=r.word();r.expect(':');
             switch(key){
-                case "Version":seen|=1;require(r.number()==2);break;
+                case "Version":seen|=1;version=r.number();break;
                 case "Active":seen|=2;b.active=r.number();require(b.active<5);break;
                 case "AutoGame":seen|=4;b.autoGame=r.bool();break;
                 case "Designs":
@@ -145,18 +155,27 @@ final class PcBook {
                         r.design(b.designs[n]);
                     }
                     r.expect(']');break;
+                case "Board":seen|=16;b.board=PcBoard.read(r);break;
                 default:throw new IllegalArgumentException();
             }
+            require(Integer.bitCount(seen)==i+1);
+            if(r.take('}')){ended=true;break;}
         }
-        r.expect('}');r.space();
-        require(seen==15&&r.pos==s.length());
+        r.space();
+        require(ended&&((seen==15&&version==2)||(seen==31&&version==3))&&r.pos==s.length());
         return b;
     }
-    private static void require(boolean ok){if(!ok)throw new IllegalArgumentException();}
-    private static final class Reader {
+    static void require(boolean ok){if(!ok)throw new IllegalArgumentException();}
+    static final class Reader {
         final String s;int pos;
         Reader(String s){this.s=s;pos=s.startsWith("\ufeff")?1:0;}
         void space(){while(pos<s.length()&&" \t\r\n".indexOf(s.charAt(pos))>=0)pos++;}
+        boolean take(char c){
+            space();
+            if(pos>=s.length()||s.charAt(pos)!=c)return false;
+            pos++;
+            return true;
+        }
         void expect(char c){space();require(pos<s.length()&&s.charAt(pos++)==c);}
         int number(){
             space();

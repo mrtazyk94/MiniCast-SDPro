@@ -28,5 +28,5 @@ Windows/Tests/build-clock/
 *.apk
 *.bin
 !downloads/MiniCastLive.exe
-!downloads/MiniCast-Mirror-0.8.apk
-!downloads/SDPro_MiniCast_0.3.2.bin
+!downloads/MiniCast-Mirror-0.9.apk
+!downloads/SDPro_MiniCast_0.4.0.bin

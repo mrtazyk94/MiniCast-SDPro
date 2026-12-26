@@ -299,7 +299,7 @@ inline void welcome(const char *ssid, const char *password, const char *ip) {
             l.center(101, "OPEN MINICAST  /  IP", 1, muted);
             l.center(121, ip, 3, aqua);
             l.box(14, 174, 212, 39, slate);
-            l.center(186, "MiniCast 0.3.2", 2, paper);
+            l.center(186, "MiniCast 0.4.0", 2, paper);
         }
     });
 }

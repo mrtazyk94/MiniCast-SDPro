@@ -177,7 +177,7 @@ internal static class LocalPair
             text += UiLang.T("\n\nЛише для прошивок до 0.3.1\nPIN у мережі роутера     ")+data.lanPin+
                     UiLang.T("\nPIN прямої мережі     ")+data.pin;
         text += UiLang.T("\n\nКористуйтеся лише довіреною мережею.");
-        MessageBox.Show(owner, text, UiLang.T("MiniCast Live 0.10.0   •   Підключення"), MessageBoxButtons.OK,
+        MessageBox.Show(owner, text, UiLang.T("MiniCast Live 0.11.0   •   Підключення"), MessageBoxButtons.OK,
             MessageBoxIcon.Information);
     }
 }

@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <string.h>
 #include <stdlib.h>
+#include "MixConfig.h"
 
 struct Style {
   int32_t face=0, palette=0, seconds=1, rotation=30, brightness=65, enabled=1;
@@ -59,9 +60,10 @@ namespace Memory {
   static constexpr uint32_t Base=0x85000, Sector=4096;
   static_assert(Base+2*Sector <= 0x100000-((488304+4095)&~4095u),"OTA overlap");
   struct LegacyRecord { uint32_t magic, generation; Style data; uint32_t check; };
-  struct Record { uint32_t magic, generation; Style data; PcStyle pc; uint32_t check; };
-  static_assert(sizeof(Record)==52&&sizeof(LegacyRecord)==44,"Unexpected record size");
-  constexpr uint32_t Magic=0x3444434D,LegacyMagic=0x3344434D;
+  struct PcRecord { uint32_t magic, generation; Style data; PcStyle pc; uint32_t check; };
+  struct Record { uint32_t magic, generation; Style data; PcStyle pc; MixConfig board; uint32_t check; };
+  static_assert(sizeof(Record)==252&&sizeof(PcRecord)==52&&sizeof(LegacyRecord)==44,"Unexpected record size");
+  constexpr uint32_t Magic=0x3544434D,PcMagic=0x3444434D,LegacyMagic=0x3344434D;
   template<class T> inline uint32_t checksum(const T& r){
     uint32_t v=0xffffffff;
     auto bytes=reinterpret_cast<const uint8_t*>(&r);
@@ -71,20 +73,26 @@ namespace Memory {
     }
     return ~v;
   }
-  inline bool valid(const Record& r){return r.magic==Magic&&r.data.valid()&&r.pc.valid()&&checksum(r)==r.check;}
+  inline bool valid(const Record& r){return r.magic==Magic&&r.data.valid()&&r.pc.valid()&&r.board.valid()&&checksum(r)==r.check;}
   struct Store {
     uint32_t generation=0;
     int slot=-1;
     bool safe=false;
     Style data;
     PcStyle pc;
+    MixConfig board;
     bool read(int i,Record& r){
       if(!ESP.flashRead(Base+Sector*i,reinterpret_cast<uint32_t*>(&r),sizeof r))return false;
       if(r.magic==LegacyMagic){
         LegacyRecord old;
         if(!ESP.flashRead(Base+Sector*i,reinterpret_cast<uint32_t*>(&old),sizeof old)||old.magic!=LegacyMagic)return false;
         if(!old.data.valid()||checksum(old)!=old.check)return false;
-        r.magic=Magic;r.generation=old.generation;r.data=old.data;r.pc=PcStyle{};r.check=checksum(r);
+        r.magic=Magic;r.generation=old.generation;r.data=old.data;r.pc=PcStyle{};r.board=MixConfig{};r.check=checksum(r);
+      }else if(r.magic==PcMagic){
+        PcRecord old{};
+        if(!ESP.flashRead(Base+Sector*i,reinterpret_cast<uint32_t*>(&old),sizeof old)||
+           old.magic!=PcMagic||checksum(old)!=old.check)return false;
+        r.magic=Magic;r.generation=old.generation;r.data=old.data;r.pc=old.pc;r.board=MixConfig{};r.check=checksum(r);
       }
       return valid(r);
     }
@@ -95,21 +103,23 @@ namespace Memory {
       for(int i=0;i<2;i++){
         Record r{};
         if(read(i,r)&&(slot<0||int32_t(r.generation-generation)>0)){
-          generation=r.generation;slot=i;data=r.data;pc=r.pc;
+          generation=r.generation;slot=i;data=r.data;pc=r.pc;board=r.board;
         }
       }
     }
     bool save(const Style& style){return save(style,pc);}
-    bool save(const Style& style,const PcStyle& next){
-      if(!safe||!style.valid()||!next.valid())return false;
-      if(memcmp(&data,&style,sizeof data)==0&&next.game==pc.game&&next.layout==pc.layout)return true;
+    bool save(const Style& style,const PcStyle& next){return save(style,next,board);}
+    bool save(const Style& style,const PcStyle& next,const MixConfig& page){
+      if(!safe||!style.valid()||!next.valid()||!page.valid())return false;
+      if(memcmp(&data,&style,sizeof data)==0&&next.game==pc.game&&next.layout==pc.layout&&
+         !memcmp(&board,&page,sizeof board))return true;
       const int i=slot==0?1:0;
       Record n{},test{};
-      n.magic=Magic;n.generation=generation+1;n.data=style;n.pc=next;n.check=checksum(n);
+      n.magic=Magic;n.generation=generation+1;n.data=style;n.pc=next;n.board=page;n.check=checksum(n);
       if(!ESP.flashEraseSector(Base/Sector+i)||
          !ESP.flashWrite(Base+Sector*i,reinterpret_cast<uint32_t*>(&n),sizeof n)||
          !read(i,test)||memcmp(&test,&n,sizeof n))return false;
-      generation=n.generation;slot=i;data=n.data;pc=n.pc;
+      generation=n.generation;slot=i;data=n.data;pc=n.pc;board=n.board;
       return true;
     }
   };

@@ -12,7 +12,7 @@ import static ua.minicast.PcArt.*;
 
 /** All controls are native. Only the sample clock is drawn on Canvas. */
 final class PcEditorView implements View.OnClickListener {
-    private static final int INK=0xff11282e, MUTED=0xff53696e, GREEN=0xff007462, LINE=0xffd8e1e1,
+    static final int INK=0xff11282e, MUTED=0xff53696e, GREEN=0xff007462, LINE=0xffd8e1e1,
             BG=0xfff3f5f4, PAPER=Color.WHITE, DARK=0xff0d282d, SOFT=0xffe1f5ed, RED=0xffa43922;
     private final PcEditorActivity ui;
     final String[] styles={text("Пульс","Pulse"),text("Плитки","Tiles"),text("Фокус","Focus"),text("Орбіта","Orbit"),text("Гра","Game")};
@@ -37,6 +37,11 @@ final class PcEditorView implements View.OnClickListener {
     private final ScrollView scroll;
     private final LinearLayout page;
     private final TextView savedState;
+    final PcBoardView board;
+    private final Button boardTab,classicTab;
+    private final LinearLayout classicGroup,boardGroup;
+    private LinearLayout section;
+    private final CheckBox enabled;
     private boolean syncing;
 
     PcEditorView(final PcEditorActivity ui){
@@ -62,7 +67,7 @@ final class PcEditorView implements View.OnClickListener {
         LinearLayout head=row();pad(head,margin,7,margin,5);
         Button back=button("‹","back",false);back.setTextSize(28);pad(back,0,0,0,0);
         back.setContentDescription(text("Назад","Back"));head.addView(back,dp(46),dp(46));
-        TextView title=label(text("Макети ПК","PC layouts"),compact?18:21,INK,true);
+        TextView title=label(text("Мої екрани","My displays"),compact?18:21,INK,true);
         pad(title,9,0,4,0);head.addView(title,weight(1));
         undo=button(text("↶  Скасувати дію","↶  Undo"),"undo",false);
         undo.setTextSize(13);undo.setMaxWidth(dp(compact?104:133));
@@ -70,6 +75,7 @@ final class PcEditorView implements View.OnClickListener {
 
         scroll=new ScrollView(ui);
         page=stack();pad(page,margin,0,margin,22);scroll.addView(page);
+        section=page;
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
 
         LinearLayout session=card(null,PAPER);
@@ -78,6 +84,14 @@ final class PcEditorView implements View.OnClickListener {
         connect=button(text("Під’єднати ПК","Connect PC"),"connect",true);
         connect.setMaxWidth(dp(compact?125:158));line.addView(connect);
         savedState=label("",13,MUTED,false);add(session,savedState,5);
+        LinearLayout tabs=row();add(page,tabs,10);
+        boardTab=button(text("Конструктор","Builder"),"tabBoard",false);
+        classicTab=button(text("5 макетів ПК","5 PC layouts"),"tabClassic",false);
+        weighted(tabs,boardTab,1,6);weighted(tabs,classicTab,1,6);
+        enabled=check(page,text("Власний екран у Live","Use my custom page in Live"),"board.toggle");
+        boardGroup=stack();add(page,boardGroup,0);section=boardGroup;
+        board=new PcBoardView(this,ui,width-2*margin,compact);
+        classicGroup=stack();add(page,classicGroup,0);section=classicGroup;
 
         LinearLayout stage=card(null,DARK);
         LinearLayout info=row();add(stage,info,0);
@@ -156,9 +170,10 @@ final class PcEditorView implements View.OnClickListener {
         autoGame=check(behavior,text("Автоматично вмикати «Гру» за FPS","Auto-switch to Game when FPS is detected"),"game");
         add(behavior,label(text("Коли макет уже містить FPS, він залишається на екрані. Щоб використовувати вибір ПК на годиннику, у «ПК і гра» оберіть «Як на ПК».",
                 "Layouts with an FPS reading stay on screen. To follow these preferences, choose “As on PC” on the clock’s PC & game tab."),13,MUTED,false),2);
+        section=page;
         LinearLayout files=card(text("Копія на телефоні","On this phone"),PAPER);
-        add(files,label(text("Зберігайте всі п’ять макетів разом. Передайте файл JSON на інший телефон або завантажте його для редагування.",
-                "Save all five layouts together. Move a JSON file to another device or load one for editing."),13,MUTED,false),6);
+        add(files,label(text("Макети ПК й власні сторінки зберігаються в одному файлі JSON. Для обміну власними сторінками потрібна Live 0.11 або новіша.",
+                "Keep PC layouts and custom pages together in one JSON file. Sharing custom pages requires Live 0.11 or later."),13,MUTED,false),6);
         secondarySave=button(text("Зберегти на телефоні","Save on phone"),"localSave",false);
         localLoad=button(text("Відкрити з телефона","Open phone copy"),"localLoad",false);
         add(files,secondarySave,9);add(files,localLoad,7);
@@ -172,8 +187,23 @@ final class PcEditorView implements View.OnClickListener {
         save=button("","save",true);add(dock,save,6);root.addView(dock,-1,-2);
         ui.setContentView(root);
     }
+    boolean gridVisible(){return boardGroup.getVisibility()==View.VISIBLE;}
+    void tab(boolean grid){
+        boardGroup.setVisibility(grid?View.VISIBLE:View.GONE);
+        classicGroup.setVisibility(grid?View.GONE:View.VISIBLE);
+        setTab(boardTab,grid);setTab(classicTab,!grid);
+    }
+    private void setTab(Button tab,boolean active){
+        tab.setSelected(active);tab.setBackground(shape(active?DARK:PAPER,12,active?DARK:LINE));
+        tab.setTextColor(active?PAPER:INK);
+    }
     void sync(PcBook book,int selected,boolean canUndo){
         syncing=true;
+        boolean custom=book.board!=null&&book.board.enabled;
+        enabled.setChecked(custom);
+        enabled.setText(custom?text("У Live працюватиме власна сторінка","Live will use the custom page"):
+                text("Замінити макети й авторежим гри в Live власною сторінкою","Use a custom page instead of PC layouts and auto Game mode in Live"));
+        board.show(book.board);
         PcBook.Design d=book.current();
         activeTitle.setText(styles[book.active]);
         for(int i=0;i<5;i++){
@@ -220,42 +250,44 @@ final class PcEditorView implements View.OnClickListener {
         secondarySave.setVisibility(online?View.VISIBLE:View.GONE);
         save.setText(online?text("Застосувати на ПК","Apply to PC"):text("Зберегти на телефоні","Save on phone"));
         enable(save,!saving);
+        board.saving(saving);
         enable(connect,!saving);enable(localLoad,hasCopy);
     }
     void top(){scroll.smoothScrollTo(0,0);}
+    void focusBoard(){scroll.smoothScrollTo(0,boardGroup.getTop());}
     void note(String s,boolean error){
         status.setText(s);status.setTextColor(error?RED:GREEN);
     }
-    private void enable(View v,boolean on){v.setEnabled(on);v.setAlpha(on?1f:.5f);}
+    void enable(View v,boolean on){v.setEnabled(on);v.setAlpha(on?1f:.5f);}
     @Override public void onClick(View v){ui.action((String)v.getTag());}
-    private int dp(int v){return Math.round(ui.getResources().getDisplayMetrics().density*v);}
-    private LinearLayout row(){LinearLayout v=new LinearLayout(ui);v.setGravity(Gravity.CENTER_VERTICAL);return v;}
-    private LinearLayout stack(){LinearLayout v=row();v.setOrientation(LinearLayout.VERTICAL);return v;}
-    private void pad(View v,int l,int t,int r,int b){v.setPadding(dp(l),dp(t),dp(r),dp(b));}
-    private LinearLayout.LayoutParams weight(float w){return new LinearLayout.LayoutParams(0,-2,w);}
-    private void weighted(LinearLayout p,View v,float w,int gap){
+    int dp(int v){return Math.round(ui.getResources().getDisplayMetrics().density*v);}
+    LinearLayout row(){LinearLayout v=new LinearLayout(ui);v.setGravity(Gravity.CENTER_VERTICAL);return v;}
+    LinearLayout stack(){LinearLayout v=row();v.setOrientation(LinearLayout.VERTICAL);return v;}
+    void pad(View v,int l,int t,int r,int b){v.setPadding(dp(l),dp(t),dp(r),dp(b));}
+    LinearLayout.LayoutParams weight(float w){return new LinearLayout.LayoutParams(0,-2,w);}
+    void weighted(LinearLayout p,View v,float w,int gap){
         LinearLayout.LayoutParams l=weight(w);if(p.getChildCount()>0)l.leftMargin=dp(gap);p.addView(v,l);
     }
-    private void add(LinearLayout p,View v,int gap){
+    void add(LinearLayout p,View v,int gap){
         LinearLayout.LayoutParams l=new LinearLayout.LayoutParams(-1,-2);l.topMargin=dp(gap);p.addView(v,l);
     }
-    private GradientDrawable shape(int bg,int radius,int border){
+    GradientDrawable shape(int bg,int radius,int border){
         GradientDrawable g=new GradientDrawable();g.setColor(bg);g.setCornerRadius(dp(radius));
         if(border!=0)g.setStroke(dp(1),border);return g;
     }
-    private LinearLayout card(String title,int color){
+    LinearLayout card(String title,int color){
         LinearLayout c=stack();
         int gap=compact?9:12;pad(c,gap,12,gap,12);
-        c.setBackground(shape(color,19,color==PAPER?LINE:0));add(page,c,10);
+        c.setBackground(shape(color,19,color==PAPER?LINE:0));add(section,c,10);
         if(title!=null)add(c,label(title,18,INK,true),0);
         return c;
     }
-    private TextView label(String s,int size,int color,boolean bold){
+    TextView label(String s,int size,int color,boolean bold){
         TextView t=new TextView(ui);t.setText(s);t.setTextColor(color);t.setTextSize(size);
         if(bold)t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setLineSpacing(0,1.06f);return t;
     }
-    private Button button(String title,String tag,boolean primary){
+    Button button(String title,String tag,boolean primary){
         Button b=new Button(ui);b.setAllCaps(false);b.setText(title);b.setTag(tag);b.setTextSize(15);
         b.setTypeface(Typeface.DEFAULT_BOLD);b.setTextColor(primary?PAPER:GREEN);
         b.setMinimumWidth(0);b.setMinWidth(0);b.setMinHeight(dp(48));b.setStateListAnimator(null);

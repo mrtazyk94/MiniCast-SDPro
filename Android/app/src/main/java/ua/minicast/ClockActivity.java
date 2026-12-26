@@ -193,9 +193,9 @@ public final class ClockActivity extends PanelBase {
 
     private void desktopPage(JSONObject data)throws JSONException{
         LinearLayout c=card(pages[DESKTOP],Lang.text("Показники ПК", "PC metrics"));
-        button(c,Lang.text("Редагувати макети на телефоні", "Edit PC layouts on phone"),"pcEditor",false);
+        button(c,Lang.text("Конструктор і макети ПК", "Builder & PC layouts"),"pcEditor",false);
         if(!unit.pc){
-            hint(c,Lang.text("Для вибору дизайну на годиннику потрібна прошивка 0.3.2.", "Firmware 0.3.2 is required to select a PC layout on the clock."));
+            hint(c,Lang.text("Для вибору дизайну на годиннику потрібна прошивка 0.3.2 або 0.4.0.", "Firmware 0.3.2 or 0.4.0 is required to select a PC layout on the clock."));
             return;
         }
         hint(c,Lang.text("Для всіх ПК з MiniCast Live 0.8 або новішою версією. Виберіть потрібний ПК у «Джерелах».", "Applies to all PCs running MiniCast Live 0.8 or later. Choose a PC under Sources."));

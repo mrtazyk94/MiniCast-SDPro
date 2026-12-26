@@ -25,6 +25,7 @@ internal sealed class ClockApi
     internal sealed class Target
     {
         internal readonly string Host, Unit;
+        internal bool Boards;
         internal bool Direct {get {return Host==Ap;}}
         internal Target(string host,string unit){Host=host;Unit=unit;}
         public override string ToString(){return Unit+"    ·    "+Host;}
@@ -36,6 +37,8 @@ internal sealed class ClockApi
         public bool seconds, enabled;
         public bool weather { get;set; }
         public bool stale { get;set; }
+        public long age { get;set; }
+        public bool custom { get;set; }
         public double lat,lon;
         public long time { get;set; }
         public int temp { get;set; }
@@ -147,10 +150,11 @@ internal sealed class ClockApi
         object cap;
         string found=LocalPair.Unit(json);
         if(found==null || (unit!=null && found!=unit)) throw new InvalidDataException();
-        if(!object.Equals(info["version"],"0.3.2") || !info.TryGetValue("faces",out cap)||!object.Equals(cap,true)
+        bool modern=object.Equals(info["version"],"0.4.0") && info.TryGetValue("boards",out cap)&&object.Equals(cap,true);
+        if((!object.Equals(info["version"],"0.3.2")&&!modern) || !info.TryGetValue("faces",out cap)||!object.Equals(cap,true)
             || !info.TryGetValue("pcLayouts",out cap)||!object.Equals(cap,true))
             throw new NotSupportedException();
-        return new Target(host,found);
+        return new Target(host,found){Boards=modern};
     }
     internal Target Connect(string host,string expected,CancellationToken token)
     {
@@ -161,13 +165,14 @@ internal sealed class ClockApi
     {
         switch(method)
         {
+            case "board": if(!device.Boards)throw new NotSupportedException();break;
             case "dial": case "style": case "pc": case "select": case "sources": case "home":
             case "time": case "forecast": case "brightness": break;
             case "networks": if(!device.Direct) throw new InvalidOperationException();break;
             case "direct": if(device.Direct) throw new InvalidOperationException();break;
             default:throw new InvalidOperationException();
         }
-        if(String.IsNullOrEmpty(arg) || Utf8.GetByteCount(arg)>(method=="forecast"?1450:96)) throw new InvalidDataException();
+        if(String.IsNullOrEmpty(arg) || Utf8.GetByteCount(arg)>(method=="forecast"?1450:method=="board"?232:96)) throw new InvalidDataException();
         return CheckedPost(device,method,Utf8.GetBytes(arg),token);
     }
 
@@ -175,7 +180,8 @@ internal sealed class ClockApi
     {
         if(device==null || String.IsNullOrEmpty(device.Unit))throw new InvalidDataException();
         var local=device.Direct ? apLocal() : null;
-        Verify(device.Host,device.Unit,local,token);
+        var verified=Verify(device.Host,device.Unit,local,token);
+        if(method=="board"&&!verified.Boards)throw new NotSupportedException();
         token.ThrowIfCancellationRequested();
         return request(device.Host,local,method,body,token);
     }

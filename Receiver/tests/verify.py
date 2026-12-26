@@ -72,9 +72,9 @@ def main():
         check(b"SD Pro V1.0.6" in stock,"no SD Pro marker")
         check(sum((len(b)+4095)//4096 for b in (candidate,stock)) <= 255, "insufficient OTA space")
         print("OK  Vendor file and staging capacity for 4M3M")
-    check(b'"version":"0.3.2","pcLayouts":true' in candidate, "missing PC layout protocol")
+    check(b'"version":"0.4.0","pcLayouts":true,"boards":true' in candidate, "missing board protocol")
     check(b"MiniCast-%06lX" in candidate and not re.search(rb"MiniCast-[A-F0-9]{6}",candidate), "not a portable build")
-    apk=ROOT.parent/"downloads/MiniCast-Mirror-0.8.apk"
+    apk=ROOT.parent/"downloads/MiniCast-Mirror-0.9.apk"
     if not apk.is_file():
         print("No optional Android app beside Receiver")
         return

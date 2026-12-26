@@ -18,6 +18,8 @@ public final class TestOpen {
     }
     public static void main(String[] args) throws Exception {
         check(detect("MiniCast",240,"0.3.2",true,true,false)==OPEN);
+        check(detect("MiniCast",240,"0.4.0",true,true,false)==OPEN);
+        check(detect("MiniCast",240,"0.4.0",true,true,true)==SOURCES);
         check(detect("MiniCast",240,"0.3.2",true,true,true)==SOURCES);
         check(detect("MiniCast",240,"0.3.2",true,true,null)==SOURCES);
         check(detect("MiniCast",240,"0.3.2",true,true,"false")==SOURCES);

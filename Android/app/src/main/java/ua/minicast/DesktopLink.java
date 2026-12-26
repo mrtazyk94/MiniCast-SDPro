@@ -46,7 +46,7 @@ final class DesktopLink {
             events.closed(text("Під’єднайте ПК знову.","Reconnect the PC."));
             return;
         }
-        String message=text("Замінити всі п’ять макетів на ","Replace all five layouts on ")+s.name+"?\n\n"+
+        String message=text("Замінити макети й екрани конструктора на ","Replace layouts and custom screens on ")+s.name+"?\n\n"+
             text("«ПК + екран» також вибере цей ПК як джерело й поверне макет і режим гри на годиннику до «Як на ПК» для всіх комп’ютерів.",
                  "PC + display also selects this PC as the source and sets the clock’s layout and game overrides to “As on PC” for all computers.");
         s.dismiss();
@@ -119,8 +119,8 @@ final class DesktopLink {
                 if(!clock.pc || clock.ap || !clock.name.equals(unit))throw new IOException();
                 LinkedHashMap<String,String> pcs=sources();
                 if(pcs.isEmpty()){
-                    end(text("Запустіть MiniCast Live 0.10 на ПК й увімкніть передачу показників на цей годинник.",
-                        "Start MiniCast Live 0.10 on your PC and send metrics to this clock."));return;
+                    end(text("Запустіть MiniCast Live 0.11 на ПК й увімкніть передачу показників на цей годинник.",
+                        "Start MiniCast Live 0.11 on your PC and send metrics to this clock."));return;
                 }
                 String[] ids=pcs.keySet().toArray(new String[0]),labels=new String[ids.length];
                 for(int i=0;i<ids.length;i++)labels[i]="\u2068"+pcs.get(ids[i])+"\u2069  ·  "+ids[i].substring(10);
@@ -132,7 +132,7 @@ final class DesktopLink {
                             new Thread(this::listen,"MiniCast-layouts").start();
                         }).setNegativeButton(android.R.string.cancel,(d,w)->cancel()).setOnCancelListener(d->cancel()).show();
                 });
-            }catch(Exception failure){end(text("Потрібні MiniCast 0.3.2 і спільна мережа Wi-Fi.","MiniCast 0.3.2 and the same Wi-Fi network are required."));}
+            }catch(Exception failure){end(text("Потрібні MiniCast 0.3.2 або 0.4.0 і спільна мережа Wi-Fi.","MiniCast 0.3.2 or 0.4.0 and the same Wi-Fi network are required."));}
         }
         void address()throws IOException{
             LinkProperties net=owner.getSystemService(ConnectivityManager.class).getLinkProperties(clock.network);

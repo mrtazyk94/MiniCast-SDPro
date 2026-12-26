@@ -18,16 +18,39 @@ internal static class LayoutWire
     internal static string Encode(DeskBook book)
     {
         if(!book.Valid()) throw new InvalidDataException();
-        return new JavaScriptSerializer().Serialize(book);
+        var serializer=new JavaScriptSerializer{MaxJsonLength=Limit,RecursionLimit=12};
+        return book.Board==null ? serializer.Serialize(book) :
+            serializer.Serialize(new{book.Version,book.Active,book.AutoGame,book.Designs,book.Board});
+    }
+    static MixBoard DecodeBoard(Dictionary<string,object> board)
+    {
+        var pages=(object[])board["Pages"];
+        if(board.Count!=3 || pages.Length!=3)throw new InvalidDataException();
+        var b=new MixBoard{Active=(int)board["Active"],Enabled=(bool)board["Enabled"],Pages=new MixPage[3]};
+        for(int i=0;i<3;i++){
+            var p=(Dictionary<string,object>)pages[i];
+            var tiles=(object[])p["Tiles"];
+            if(p.Count!=2 || tiles.Length<1 || tiles.Length>16)throw new InvalidDataException();
+            var page=b.Pages[i]=new MixPage{Background=(int)p["Background"],Tiles=new MixTile[tiles.Length]};
+            for(int j=0;j<tiles.Length;j++){
+                var t=(Dictionary<string,object>)tiles[j];
+                if(t.Count!=7)throw new InvalidDataException();
+                page.Tiles[j]=new MixTile{Key=(string)t["Key"],X=(int)t["X"],Y=(int)t["Y"],W=(int)t["W"],
+                    H=(int)t["H"],Color=(int)t["Color"],Style=(int)t["Style"]};
+            }
+        }
+        if(!b.Valid())throw new InvalidDataException();
+        return b;
     }
     internal static DeskBook Decode(string s)
     {
         if(s==null || s.Length>Limit || s.IndexOf('\\')>=0 || s.Contains("__type")) throw new InvalidDataException();
-        var obj=new JavaScriptSerializer{MaxJsonLength=Limit,RecursionLimit=8}.DeserializeObject(s);
+        var obj=new JavaScriptSerializer{MaxJsonLength=Limit,RecursionLimit=12}.DeserializeObject(s);
         var v=(Dictionary<string,object>)obj;
         var list=(object[])v["Designs"];
-        if(v.Count!=4 || list.Length!=5) throw new InvalidDataException();
+        if(v.Count!=((int)v["Version"]==3?5:4) || list.Length!=5) throw new InvalidDataException();
         var b=new DeskBook{Version=(int)v["Version"],Active=(int)v["Active"],AutoGame=(bool)v["AutoGame"],Designs=new DeskDesign[5]};
+        if(b.Version==3)b.Board=DecodeBoard((Dictionary<string,object>)v["Board"]);
         for(int i=0;i<5;i++) {
             var d=(Dictionary<string,object>)list[i];
             var keys=(object[])d["Keys"];
@@ -168,8 +191,8 @@ internal sealed partial class Live
             mobileDialog=f;
             var title=new Label {Text=M("Макети на Android","Layouts on Android"),Font=new Font("Segoe UI",16,FontStyle.Bold),ForeColor=Green};
             title.SetBounds(22,18,459,38);
-            var help=new Label{Text=M("1. На телефоні відкрийте «ПК і гра» → «Редагувати макети на телефоні» → «Під’єднати ПК».\n2. Виберіть цей ПК і введіть IP телефона або натисніть «Знайти». Звірте цифри на обох екранах.",
-                "1. On the phone open PC & game → Edit PC layouts on phone → Connect PC.\n2. Select this PC and enter the phone IP or click Search. Compare the digits on both screens.")};
+            var help=new Label{Text=M("1. На телефоні відкрийте «ПК і гра» → «Конструктор і макети ПК» → «Під’єднати ПК».\n2. Виберіть цей ПК і введіть IP телефона або натисніть «Знайти». Звірте цифри на обох екранах.",
+                "1. On the phone open PC & game → Builder & PC layouts → Connect PC.\n2. Select this PC and enter the phone IP or click Search. Compare the digits on both screens.")};
             help.UseMnemonic=false;help.SetBounds(24,65,451,97);
             var field=new TextBox{Font=new Font("Segoe UI",12),MaxLength=15,AccessibleName=M("IP телефона","Phone IP")};
             field.SetBounds(26,172,177,32);
@@ -183,9 +206,9 @@ internal sealed partial class Live
             f.Controls.AddRange(new Control[]{title,help,field,find,connect,stateLabel,import,export,done});
             f.CancelButton=done;f.AcceptButton=connect;
             Action<bool> enable=ready=>{find.Enabled=field.Enabled=connect.Enabled=import.Enabled=export.Enabled=ready;};
-            string unavailable=M("Спочатку запустіть показники ПК на MiniCast 0.3.2. Для обміну файлами підключення не потрібне.",
-                "Start PC metrics on MiniCast 0.3.2 first. File exchange works offline.");
-            stateLabel.Text=CanEditPhone(ip,identity)?profile.Name+"   ·   "+unit+"\n"+M("Лише в довіреній локальній мережі. Доступ до п’яти макетів на час сеансу.","Trusted LAN only. Access to five layouts for this session."):unavailable;
+            string unavailable=M("Спочатку запустіть показники ПК на MiniCast 0.3.2 або 0.4.0. Для обміну файлами підключення не потрібне.",
+                "Start PC metrics on MiniCast 0.3.2 or 0.4.0 first. File exchange works offline.");
+            stateLabel.Text=CanEditPhone(ip,identity)?profile.Name+"   ·   "+unit+"\n"+M("Лише в довіреній локальній мережі. Доступ до макетів та екранів на час сеансу.","Trusted LAN only. Access to layouts and custom screens for this session."):unavailable;
             export.Click+=delegate{
                 using(var dialog=new SaveFileDialog{Filter="MiniCast JSON|*.json",FileName="MiniCast-layouts.json"}){
                     if(dialog.ShowDialog(f)!=DialogResult.OK)return;
@@ -199,9 +222,9 @@ internal sealed partial class Live
                     try{
                         if(new FileInfo(dialog.FileName).Length>LayoutWire.Limit)throw new InvalidDataException();
                         var b=LayoutWire.Decode(File.ReadAllText(dialog.FileName,Utf8));
-                        if(MessageBox.Show(f,M("Замінити п’ять збережених макетів цього ПК?","Replace all five saved layouts on this PC?"),
+                        if(MessageBox.Show(f,M("Замінити збережені макети й екрани конструктора на цьому ПК?","Replace all saved layouts and custom screens on this PC?"),
                             f.Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
-                        b.Save(designPath);book=b;DrawReadings();
+                        StoreImported(b);DrawReadings();
                         stateLabel.Text=M("Макети імпортовано.","Layouts imported.");
                     }catch(Exception){stateLabel.Text=M("Перевірте файл і права на запис.","Check the file and write access.");}
                 }
@@ -238,8 +261,8 @@ internal sealed partial class Live
                             return LayoutWire.Hello(client.GetStream(),identity);
                         });
                         if(mobileDialog!=f || !CanEditPhone(ip,identity))return;
-                        if(MessageBox.Show(f,digits+"\n\n"+M("На телефоні такі самі цифри? Дозволити читати й замінювати п’ять макетів до закриття цього вікна? Лише для довіреної мережі.",
-                            "Do you see the same digits on the phone? Allow reading and replacing all five layouts until this window closes? Trusted networks only."),
+                        if(MessageBox.Show(f,digits+"\n\n"+M("На телефоні такі самі цифри? Дозволити читати й замінювати макети й екрани конструктора до закриття цього вікна? Лише для довіреної мережі.",
+                            "Do you see the same digits on the phone? Allow reading and replacing layouts and custom screens until this window closes? Trusted networks only."),
                             f.Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){
                             stateLabel.Text=M("Скасовано.","Cancelled.");return;
                         }
@@ -250,7 +273,7 @@ internal sealed partial class Live
                         await Task.Run(()=>LayoutWire.Exchange(client.GetStream(),baseline,next=>
                             (string)f.Invoke(new Func<string>(delegate{
                                 if(mobileDialog!=f || mobileClient!=client || !CanEditPhone(ip,identity) || baseline!=book)return "STALE";
-                                next.Save(designPath);book=baseline=next;
+                                StoreImported(next);baseline=book;
                                 stateLabel.Text=M("Збережено на ПК о ","Saved on PC at ")+DateTime.Now.ToShortTimeString()+"\n"+
                                     M("Закрийте це вікно, щоб припинити доступ.","Close this window to revoke access.");
                                 DrawReadings();

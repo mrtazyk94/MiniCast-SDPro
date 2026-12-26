@@ -34,7 +34,7 @@ pre code {padding:0;background:none;color:inherit;font:14px/1.6 Consolas,monospa
 <p>Keep an eye on game FPS and temperatures without switching windows. When you leave the game, your regular system dashboard returns. Turn off your laptop and, after about 15 seconds, the clock shows the time, weather or sunset again. All it takes is the clock’s 240 × 240 screen and your home Wi-Fi.</p>
 <p><a href="https://s.click.aliexpress.com/e/_bMX1YUC4">View the clock on AliExpress</a> · Check the <a href="#firmware">hardware revision</a> before flashing. Identical cases can contain different boards.</p>
 <p><img src="docs/en/PC-Designs.png" alt="Five PC layouts with the same sample readings" /></p>
-<p><a href="https://github.com/mrtazyk94/MiniCast-SDPro/releases/tag/v0.10.0">Release 0.10.0</a> · <a href="#download">Downloads</a> · <a href="#wifi">First connection</a> · <a href="#pc">Windows</a> · <a href="#android">Android</a> · <a href="#layouts">Edit PC layouts on Android</a> · <a href="#firmware">Install firmware</a> · <a href="#help">Troubleshooting</a> · <a href="#build">Build from source</a></p>
+<p><a href="https://github.com/mrtazyk94/MiniCast-SDPro/releases/tag/v0.11.0">Release 0.11.0</a> · <a href="#download">Downloads</a> · <a href="#wifi">First connection</a> · <a href="#builder">Builder</a> · <a href="#pc">Windows</a> · <a href="#android">Android</a> · <a href="#layouts">Edit PC layouts on Android</a> · <a href="#firmware">Install firmware</a> · <a href="#help">Troubleshooting</a> · <a href="#build">Build from source</a></p>
 <p><a id="download"></a></p>
 <h2 id="downloads">Downloads</h2>
 <div class="scroll"><table>
@@ -48,24 +48,24 @@ pre code {padding:0;background:none;color:inherit;font:14px/1.6 Consolas,monospa
 <tbody>
 <tr>
 <td>Windows 10 or 11</td>
-<td><a href="downloads/MiniCastLive.exe">MiniCast Live 0.10.0</a></td>
+<td><a href="downloads/MiniCastLive.exe">MiniCast Live 0.11.0</a></td>
 <td>Save the EXE in its own folder and run it. The app is portable and has no Windows code signature.</td>
 </tr>
 <tr>
 <td>Android 10 or later</td>
-<td><a href="downloads/MiniCast-Mirror-0.8.apk">MiniCast Mirror 0.8.0</a></td>
+<td><a href="downloads/MiniCast-Mirror-0.9.apk">MiniCast Mirror 0.9.0</a></td>
 <td>Open the APK on your phone. You can update an earlier installation in place if both APKs have the same signing key.</td>
 </tr>
 <tr>
 <td>Compatible SD Pro only</td>
-<td><a href="downloads/SDPro_MiniCast_0.3.2.bin">MiniCast 0.3.2 for ESP8266</a></td>
+<td><a href="downloads/SDPro_MiniCast_0.4.0.bin">MiniCast 0.4.0 for ESP8266</a></td>
 <td>Check the board and read the <a href="#firmware">flashing precautions</a> first.</td>
 </tr>
 </tbody>
 </table></div>
-<p><a href="downloads/SHA256SUMS.txt">SHA-256 checksums</a> · <a href="https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.10.0/MiniCast-0.10-Guide.zip">Complete project and guide</a></p>
-<p><strong>If the download does not start</strong>, open the <a href="https://github.com/mrtazyk94/MiniCast-SDPro/releases/tag/v0.10.0">release page</a> in a browser and expand <strong>Assets</strong>. You can also <a href="https://github.com/mrtazyk94/MiniCast-SDPro/archive/refs/heads/main.zip">download the main branch as a ZIP</a>, extract it and open the <code>downloads</code> folder.</p>
-<p><strong>Already running MiniCast 0.3.2?</strong> Download just the app you need. Both apps let you choose a clock face, change Wi-Fi, check the weather and switch sources. You can control the clock and edit PC layouts from Android without sharing your phone screen.</p>
+<p><a href="downloads/SHA256SUMS.txt">SHA-256 checksums</a> · <a href="https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.11.0/MiniCast-0.11.zip">Complete project and guide</a></p>
+<p><strong>If the download does not start</strong>, open the <a href="https://github.com/mrtazyk94/MiniCast-SDPro/releases/tag/v0.11.0">release page</a> in a browser and expand <strong>Assets</strong>. You can also <a href="https://github.com/mrtazyk94/MiniCast-SDPro/archive/refs/heads/main.zip">download the main branch as a ZIP</a>, extract it and open the <code>downloads</code> folder.</p>
+<p><strong>Already running MiniCast 0.3.2?</strong> Update Live to use <a href="#builder">Builder</a> with live PC data. Install Mirror to edit from your phone. Saving a standalone face on the clock or editing it in a browser requires MiniCast 0.4.0. <a href="#ota-restore">Upgrading from 0.3.2</a> involves two separate writes through factory SD Pro 1.0.6.</p>
 <p><strong>Switch to English.</strong> Both apps start in Ukrainian and remember your choice independently. In Windows, open <strong>УКР ▾</strong> in Live or <strong>УКР / English ▾</strong> in the clock panel and choose <strong>English</strong>. On Android, tap <strong>English</strong> at the top of the main screen. You can switch back to <strong>Українська</strong> at any time. The language setting affects the app and leaves the clock firmware unchanged.</p>
 <p><strong>First installation on a factory clock</strong> · <a href="#firmware">Check model and files</a> → <a href="#ota-browser">browser</a> or <a href="#ota-direct">Windows from Initial Setup</a> → <a href="#ota-check">verify startup</a>. <a href="#ota-restore">Restore SD Pro</a>.</p>
 <h2 id="why-we-built-minicast">Why we built MiniCast</h2>
@@ -85,7 +85,7 @@ pre code {padding:0;background:none;color:inherit;font:14px/1.6 Consolas,monospa
 </ol>
 <p>A laptop on <strong>5 GHz</strong> can talk to the clock on <strong>2.4 GHz</strong>. We tested this with one router. Both devices need to be able to reach each other. Guest Wi-Fi and client isolation can block local traffic.</p>
 <blockquote>
-<p><strong>Privacy.</strong> Anyone on the network can access the 0.3.2 panel without a PIN. Commands and frames travel over unencrypted local HTTP. Enter the router password only after verifying the clock’s hotspot. Keep the clock’s ports off the public internet. Sharing your entire screen can expose notifications and private windows.</p>
+<p><strong>Privacy.</strong> Anyone on the network can access the 0.4.0 panel without a PIN. Commands and frames travel over unencrypted local HTTP. Enter the router password only after verifying the clock’s hotspot. Keep the clock’s ports off the public internet. Sharing your entire screen can expose notifications and private windows.</p>
 </blockquote>
 <h2 id="clock-faces-daylight-and-weather-without-a-computer">Clock faces, daylight and weather without a computer</h2>
 <p><img src="docs/images/Faces.png" alt="Digital, Analog, Weather, Sun and Flip clock faces" /></p>
@@ -95,6 +95,33 @@ pre code {padding:0;background:none;color:inherit;font:14px/1.6 Consolas,monospa
 <summary>See all 20 combinations of clock faces and palettes</summary>
 <p><img src="docs/images/Palettes.png" alt="Mint, Ocean, Amber and Light palettes" /></p>
 </details>
+<p><a id="builder"></a></p>
+<h2 id="builder-time-weather-fps-and-temperatures-on-one-screen">Builder · Time, weather, FPS and temperatures on one screen</h2>
+<p>For a quick start, open <strong>Builder</strong> in MiniCast Live and choose <strong>Preset → Mix</strong>. You get time and date across the top, weather and FPS in the middle, and CPU and GPU temperatures and loads along the bottom. Try <strong>Analog</strong> on a bedside table or <strong>Game</strong> for a larger FPS display.</p>
+<p><img src="docs/en/mix.png" alt="Mix, Analog and Game, shown with sample readings" /></p>
+<p><strong>Where is the screen saved?</strong> The PC and phone each store three pages. Live draws the selected page with readings from that PC while streaming. A clock running MiniCast 0.4.0 separately stores <strong>one</strong> standalone face. For example, use Mix on the PC and save Analog to the clock so you see time and weather after shutting down the PC.</p>
+<h3 id="on-windows">On Windows</h3>
+<p><img src="docs/en/builder.png" alt="Live Builder with the time tile selected and its size, color and style controls" /></p>
+<ol>
+<li>Pick <strong>Screen 1</strong>, <strong>2</strong> or <strong>3</strong>. A preset replaces only the selected page. Click <strong>Undo</strong> or press Ctrl+Z to reverse a change. Use <strong>Sample</strong> to preview the layout without a game running. Switch to <strong>Live</strong> to check real readings.</li>
+<li>Click a tile and choose its <strong>Metric</strong>, style and color. There are 28 choices, including time with or without seconds, an analog clock, weekday, outdoor temperature, humidity, wind, sunrise, sunset and <a href="#pc">PC readings</a>. <strong>Palette</strong> recolors the whole page.</li>
+<li>Drag a tile to move it or swap it with another. Drag its lower right corner to resize. You can also adjust column, row, width and height with <strong>− / +</strong>. The 4 × 4 grid holds 1 to 16 rectangular tiles without overlaps. Click an empty cell to add a tile. On a full grid, select a large tile and click <strong>+ Split</strong>.</li>
+<li>Check <strong>Use instead of PC layouts</strong> and click <strong>Save and enable</strong>. If Live is idle, connect it and select this PC under <strong>Sources</strong>. The custom page takes priority over the five PC layouts and automatic Game mode. Use the dropdown beside <strong>Builder</strong> to switch pages or choose <strong>Standard layouts</strong> to restore automatic Game mode. Your pages stay saved.</li>
+</ol>
+<p><strong>Where does the forecast come from?</strong> Select a city and enable weather in <strong>Weather &amp; time</strong>. Live reads the clock’s last forecast. During extended streams, click <strong>Weather</strong> next to Builder to allow Live to refresh it about every 20 minutes. This sends the selected city’s coordinates to Open-Meteo. Permission lasts until you close Live. Unavailable readings appear as dashes.</p>
+<h3 id="on-android">On Android</h3>
+<p>In Mirror, open <strong>Builder &amp; PC layouts → Builder</strong>. Tap a tile to select it, then tap again to change the reading. Drag a tile or tap <strong>+</strong> in an empty cell. Use <strong>Position and size</strong> for precise adjustments. The preview uses sample data. <strong>Save on phone</strong> stores a local copy.</p>
+<p>To display this page from a computer, <a href="#layouts">connect the PC</a>, enable the custom page in Live and tap <strong>Apply to PC</strong>. To save directly to the clock, open the editor through <strong>Set up clock and Wi-Fi → PC &amp; game → Builder &amp; PC layouts</strong>. You can do this without sharing the phone screen.</p>
+<h3 id="standalone-face-on-minicast-0.4.0">Standalone face on MiniCast 0.4.0</h3>
+<ol>
+<li>In Live or Mirror, select a page in Builder and choose <strong>On clock</strong>. Check the device name. To edit the face already on the device, first load it from the clock into the editor.</li>
+<li><strong>Save for idle</strong> replaces the single standalone face and leaves the current stream running. To see the result right away, choose <strong>Save and show</strong>. This pauses the stream. To resume, open <strong>Sources</strong> and select the PC or automatic selection.</li>
+<li>To work without either app, open the clock’s local address in a browser and choose <strong>Конструктор ↓</strong> (Builder). Select a tile in the preview or try the <strong>Погода</strong> (Weather) preset. Edit the face and click <strong>Зберегти</strong> (save for idle). <strong>Вимкнути власний</strong> disables the custom face and restores the standard faces and rotation settings. <strong>Увімкнути збережений</strong> turns your saved face back on.</li>
+</ol>
+<blockquote>
+<p><strong>What works independently?</strong> The clock updates time, date and weather. It needs internet access for time synchronization and fresh forecasts. It cannot measure PC temperatures or game FPS by itself. Those tiles show dashes or a NO PC label. Select a computer running Live for real readings. The clock’s fonts and icons may differ from the preview.</p>
+</blockquote>
+<p><img src="docs/images/standalone.png" alt="Three presets rendered by the firmware using sample data. NO PC marks unavailable computer readings." /></p>
 <p><a id="pc"></a></p>
 <h2 id="windows-system-metrics-and-gaming">Windows · System metrics and gaming</h2>
 <p>Launch <strong>MiniCast Live</strong>. The setup wizard opens on first launch. Click <strong>Clock panel</strong> to return to it later. If you move Live to another computer, reconnect to the clock. Pairing files belong to the Windows account that created them.</p>
@@ -107,7 +134,7 @@ pre code {padding:0;background:none;color:inherit;font:14px/1.6 Consolas,monospa
 <p><img src="docs/en/windows-city.png" alt="City, coordinates and time settings" /></p>
 <p><strong>Sources</strong> lists active devices. If several PCs share the same Wi-Fi, give each one a recognizable name in Live.</p>
 <p><img src="docs/en/windows-sources.png" alt="Available computers and phones in the source picker" /></p>
-<h3 id="customize-a-pc-layout">Customize a PC layout</h3>
+<h3 id="customize-the-five-standard-pc-layouts">Customize the five standard PC layouts</h3>
 <p>Click <strong>Layout editor</strong>. Pick a style and assign metrics to six slots. Drag them in the preview or use the arrows to rearrange them. You can change each slot’s color, the background and the palette. Click <strong>Apply</strong> to save the layout on this PC.</p>
 <p><img src="docs/en/windows-editor.png" alt="Windows layout editor with metric choices, positions and colors" /></p>
 <div class="scroll"><table>
@@ -138,6 +165,7 @@ pre code {padding:0;background:none;color:inherit;font:14px/1.6 Consolas,monospa
 </table></div>
 <p>Even an integrated Radeon can report its own temperature. During testing the GPU sensor returned a different reading from Core Temp. All five default layouts show temperature next to GPU load. Giving GPU temperature a separate slot removes the duplicate label. Live never substitutes a CPU reading for a missing GPU temperature.</p>
 <h3 id="automatically-switch-to-game">Automatically switch to Game</h3>
+<p>If <a href="#builder">Builder</a> is active, first choose <strong>Standard layouts</strong> in the dropdown beside it.</p>
 <p>In <strong>PC metrics</strong>, choose a regular layout such as <strong>Tiles</strong>. Set <strong>Switch to Game with FPS</strong> to <strong>On</strong> and click <strong>Save on clock</strong>. Launch a game and keep it in the foreground. When RTSS reports FPS, the frame rate and a small clock with seconds appear at the top. Return to the desktop to restore the regular layout.</p>
 <p><img src="docs/en/windows-game.png" alt="Choose the layout and automatic Game mode in the clock panel" /></p>
 <p><em>The screenshot uses Game as the main layout to show FPS, time and all three temperatures together.</em></p>
@@ -187,14 +215,14 @@ pre code {padding:0;background:none;color:inherit;font:14px/1.6 Consolas,monospa
 </table></div>
 <p><a id="layouts"></a></p>
 <h3 id="edit-pc-layouts-on-android">Edit PC layouts on Android</h3>
-<p><strong>Without a PC</strong>, tap <strong>Edit PC layouts on phone</strong> on Mirror’s main screen. The preview uses sample readings. Choose one of the five layouts, tap a metric to change it and drag it onto another slot to swap positions. Set colors per slot, choose a palette or background, and adjust automatic game mode. <strong>Save on phone</strong> saves all five layouts together. Use <strong>Export JSON</strong> or <strong>Import JSON</strong> to move a set between devices. Live’s <strong>Android</strong> window also supports JSON files.</p>
-<p><strong>To edit a connected PC</strong>, use MiniCast Live 0.10.0, Mirror 0.8.0 and a clock running MiniCast 0.3.2 on the same trusted local network. The layout session uses unencrypted TCP and UDP on port <strong>44391</strong>. The digits help you check the connection. They do not encrypt the data. Keep that port off the public internet.</p>
+<p><strong>Without a PC</strong>, tap <strong>Builder &amp; PC layouts</strong> on Mirror’s main screen. The preview uses sample readings. Open <strong>5 PC layouts</strong>, choose a layout, tap a metric to change it and drag it onto another slot to swap positions. Set colors per slot, choose a palette or background, and adjust automatic game mode. <strong>Save on phone</strong> saves all five layouts and your custom pages together. Use <strong>Export JSON</strong> or <strong>Import JSON</strong> to move a set between devices. Live’s <strong>Android</strong> window also supports JSON files.</p>
+<p><strong>To edit a connected PC</strong>, use MiniCast Live 0.11.0, Mirror 0.9.0 and a clock running MiniCast 0.3.2 or 0.4.0 on the same trusted local network. The layout session uses unencrypted TCP and UDP on port <strong>44391</strong>. The digits help you check the connection. They do not encrypt the data. Keep that port off the public internet.</p>
 <ol>
 <li><strong>On Windows</strong>, start sending PC metrics to this clock. Close the local layout editor and click <strong>Android</strong> in Live.</li>
-<li><strong>On your phone</strong>, go through <strong>Set up clock and Wi-Fi</strong> and connect to the same clock. Open <strong>PC &amp; game → Edit PC layouts on phone → Connect PC</strong>. Choose the PC you recognize from the list of visible sources.</li>
+<li><strong>On your phone</strong>, go through <strong>Set up clock and Wi-Fi</strong> and connect to the same clock. Open <strong>PC &amp; game → Builder &amp; PC layouts → Connect PC</strong>. Choose the PC you recognize from the list of visible sources.</li>
 <li><strong>In Live</strong>, click <strong>Search</strong>. If discovery fails, type the <strong>phone’s IP address</strong> from Mirror’s connection dialog into Live. Click <strong>Connect</strong>, compare all six digits on both screens, and approve on the PC only if they match. Keep the Windows dialog open while editing.</li>
 <li>If the sets differ, choose <strong>Load from PC</strong> to edit that PC’s layouts, or <strong>Keep mine</strong> to work with what is already in the phone editor. Loading from the PC leaves your saved phone copy intact.</li>
-<li>Tap <strong>Apply to PC</strong> and review the confirmation. This replaces <strong>all five layouts</strong> on the selected PC. <strong>PC only</strong> leaves the clock’s source and overrides unchanged. <strong>PC + display</strong> also selects this PC on the clock and changes both layout and automatic game mode to <strong>As on PC</strong>. Those two settings apply to all PCs using this clock.</li>
+<li>Tap <strong>Apply to PC</strong> and review the confirmation. This replaces <strong>all five layouts and custom pages</strong> on the selected PC. <strong>PC only</strong> leaves the clock’s source and overrides unchanged. <strong>PC + display</strong> also selects this PC on the clock and changes both layout and automatic game mode to <strong>As on PC</strong>. Those two settings apply to all PCs using this clock.</li>
 <li>Close the Windows <strong>Android</strong> window or disconnect in Mirror when you finish. If the PC saved the layouts but the display did not change, check <strong>Sources</strong> and <strong>PC &amp; game</strong> on the clock.</li>
 </ol>
 <h3 id="test-screen-mirroring">Test screen mirroring</h3>
@@ -206,7 +234,7 @@ pre code {padding:0;background:none;color:inherit;font:14px/1.6 Consolas,monospa
 <li>Stop mirroring in Mirror or from the Android notification. Switching to another source on the clock leaves Android’s capture permission active.</li>
 </ol>
 <p><a id="firmware"></a></p>
-<h2 id="flash-an-sd-pro-over-wi-fi-and-start-minicast-0.3.2">Flash an SD Pro over Wi-Fi and start MiniCast 0.3.2</h2>
+<h2 id="flash-an-sd-pro-over-wi-fi-and-start-minicast-0.4.0">Flash an SD Pro over Wi-Fi and start MiniCast 0.4.0</h2>
 <p><strong>Identify the current firmware first.</strong> At a normal power-up, record the first 10–15 seconds on your phone. Pause on <code>Connecting to WiFi</code> and read the model and version at the bottom. If an update is already in progress, let it finish.</p>
 <div class="scroll"><table>
 <thead>
@@ -217,8 +245,12 @@ pre code {padding:0;background:none;color:inherit;font:14px/1.6 Consolas,monospa
 </thead>
 <tbody>
 <tr>
-<td><code>MiniCast 0.3.2</code></td>
+<td><code>MiniCast 0.4.0</code></td>
 <td>You’re ready. <a href="#wifi">Connect to your router</a> or update just Live or Mirror.</td>
+</tr>
+<tr>
+<td><code>MiniCast 0.3.2</code></td>
+<td>Keep this firmware for pages streamed from the PC. For standalone Builder, <a href="#ota-restore">restore SD Pro 1.0.6</a>, then install 0.4.0.</td>
 </tr>
 <tr>
 <td>Factory <code>SD Pro V1.0.6</code> on a confirmed compatible board</td>
@@ -245,15 +277,15 @@ pre code {padding:0;background:none;color:inherit;font:14px/1.6 Consolas,monospa
 <p><a id="ota-files"></a></p>
 <h3 id="get-the-files-while-you-have-internet-access">1. Get the files while you have internet access</h3>
 <ol>
-<li>Download <a href="downloads/SDPro_MiniCast_0.3.2.bin">SDPro_MiniCast_0.3.2.bin</a> and <a href="downloads/SHA256SUMS.txt">SHA256SUMS.txt</a>. If you downloaded the <a href="https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.10.0/MiniCast-0.10-Guide.zip">ZIP with this guide</a>, extract it, open <code>MiniCast.en.html</code> and locate both files in <code>downloads</code>.</li>
+<li>Download <a href="downloads/SDPro_MiniCast_0.4.0.bin">SDPro_MiniCast_0.4.0.bin</a> and <a href="downloads/SHA256SUMS.txt">SHA256SUMS.txt</a>. If you downloaded the <a href="https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.11.0/MiniCast-0.11.zip">ZIP with this guide</a>, extract it, open <code>MiniCast.en.html</code> and locate both files in <code>downloads</code>.</li>
 <li>Check the exact name and extension. You need <strong>one BIN file</strong> without a <code>(1)</code> suffix or a second extension. Never upload a ZIP, EXE, APK or checksums file to the clock. Obtain the <a href="#ota-restore">separate original recovery file</a> from your seller in advance.</li>
 <li>In Windows File Explorer, open the folder containing the BIN, type <code>powershell</code> into the address bar and press Enter. These commands only inspect the file. On Android, check the file size in its properties and use a local SHA-256 utility or verify on a PC.</li>
 </ol>
-<pre><code class="language-powershell">(Get-Item -LiteralPath .\SDPro_MiniCast_0.3.2.bin).Length
-(Get-FileHash -LiteralPath .\SDPro_MiniCast_0.3.2.bin -Algorithm SHA256).Hash
+<pre><code class="language-powershell">(Get-Item -LiteralPath .\SDPro_MiniCast_0.4.0.bin).Length
+(Get-FileHash -LiteralPath .\SDPro_MiniCast_0.4.0.bin -Algorithm SHA256).Hash
 </code></pre>
-<p>Expected size for the public 0.3.2 build is <strong>474,800 bytes</strong>. The entire SHA-256 value must match, ignoring letter case.</p>
-<pre><code class="language-text">305d3a9e88a6a31eb93eab8bab722407e2d1535942f562fc9d05c5198d1ffb29
+<p>Expected size for the public 0.4.0 build is <strong>486,064 bytes</strong>. The entire SHA-256 value must match, ignoring letter case.</p>
+<pre><code class="language-text">28fd4570ea6ae091180582986eae7e22b140c0f848fae7521e545031cba75e34
 </code></pre>
 <p>If the size or hash differs, stop and check the download. Stop any screen sharing before flashing, plug in your laptop and keep it awake. The upload only needs local Wi-Fi. Losing internet access while connected to the clock is normal.</p>
 <p><a id="ota-browser"></a></p>
@@ -263,7 +295,7 @@ pre code {padding:0;background:none;color:inherit;font:14px/1.6 Consolas,monospa
 <p><strong>If the clock shows a QR code</strong>, join the Wi-Fi network named on the display. Our factory unit used <code>Smart weather clock Pro</code>. Stay connected without internet access. Open <a href="http://192.168.4.1/">http://192.168.4.1/</a> in a regular browser tab. If you see only <strong>Initial Setup</strong>, tap <strong>Refresh List</strong>, select a 2.4 GHz network, enter the router’s password and tap <strong>Connect</strong>. Rejoin that network on your phone or PC and open the new address assigned to the clock. If the QR code keeps coming back, see <a href="#ota-direct">method 2B</a>.</p>
 <ol>
 <li>Find <strong>Firmware Update (OTA)</strong> in the full factory panel. Verify that the page specifies <strong>SD PRO</strong>. Stop if it names another model or you cannot confirm compatibility.</li>
-<li>Use the file picker to open <strong>Downloads</strong> or the extracted <code>downloads</code> folder and select <code>SDPro_MiniCast_0.3.2.bin</code>. Check the filename next to the button.</li>
+<li>Use the file picker to open <strong>Downloads</strong> or the extracted <code>downloads</code> folder and select <code>SDPro_MiniCast_0.4.0.bin</code>. Check the filename next to the button.</li>
 <li>Click <strong>Start Update</strong> once and confirm. Leave the tab open. Watch for <strong>Update Success</strong> on the <a href="https://github.com/michaeldale/smartclock-oss#install">factory update page</a> or an automatic reboot. Wi-Fi can disconnect during restart.</li>
 <li><strong>Go straight to <a href="#ota-check">step 3</a>.</strong> If the reply is lost, check the display first. Do not send a second upload through PowerShell.</li>
 </ol>
@@ -277,10 +309,10 @@ pre code {padding:0;background:none;color:inherit;font:14px/1.6 Consolas,monospa
 </ol>
 <pre><code class="language-powershell">&amp; {
     $ErrorActionPreference = 'Stop'
-    $file = 'SDPro_MiniCast_0.3.2.bin'
-    $hash = '305d3a9e88a6a31eb93eab8bab722407e2d1535942f562fc9d05c5198d1ffb29'
+    $file = 'SDPro_MiniCast_0.4.0.bin'
+    $hash = '28fd4570ea6ae091180582986eae7e22b140c0f848fae7521e545031cba75e34'
     $bin = Get-Item -LiteralPath $file
-    if ($bin.Length -ne 474800 -or (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $hash) {
+    if ($bin.Length -ne 486064 -or (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $hash) {
         throw 'Wrong BIN or checksum. Nothing sent.'
     }
     $wifi = @(netsh.exe wlan show interfaces |
@@ -314,9 +346,9 @@ pre code {padding:0;background:none;color:inherit;font:14px/1.6 Consolas,monospa
 <p><em>The illustration uses sample data. Read the eight digits and address from your own display. The built-in web controls below are labeled in Ukrainian.</em></p>
 <ol>
 <li>Wait for an automatic restart. Check the screen after about 30–60 seconds. This is a first check, not a deadline for removing power.</li>
-<li>If you see <strong>MiniCast-XXXXXX</strong>, join this new network using all eight digits of the <strong>WI-FI PASSWORD</strong> shown on the clock, including leading zeros. Open <a href="http://192.168.4.1/">http://192.168.4.1/</a> in a fresh tab. Public version 0.3.2 has no separate PIN. If you already see <strong>Wi-Fi connected</strong>, go to item 4.</li>
+<li>If you see <strong>MiniCast-XXXXXX</strong>, join this new network using all eight digits of the <strong>WI-FI PASSWORD</strong> shown on the clock, including leading zeros. Open <a href="http://192.168.4.1/">http://192.168.4.1/</a> in a fresh tab. Public version 0.4.0 has no separate PIN. If you already see <strong>Wi-Fi connected</strong>, go to item 4.</li>
 <li>Under <strong>Вибрати мережу Wi-Fi</strong> (choose Wi-Fi), tap <strong>Знайти мережі</strong> (find networks). Select your 2.4 GHz home network, enter the <strong>router password</strong> and tap <strong>Підключити</strong> (connect). Allow up to 25 seconds. If the MiniCast hotspot returns at this point, check your network settings. There is no need to flash again.</li>
-<li>Rejoin your home network on the PC or phone. Open the new address shown by the clock. If you missed it, use discovery in Live or Mirror or check your router’s client list. For a precise check, append <code>/api/info</code> to the clock’s address, for example <code>http://192.168.1.42/api/info</code>. Look for <code>&quot;device&quot;:&quot;MiniCast&quot;</code>, <code>&quot;version&quot;:&quot;0.3.2&quot;</code>, <code>&quot;mode&quot;:&quot;lan&quot;</code> and <code>&quot;saved&quot;:true</code>.</li>
+<li>Rejoin your home network on the PC or phone. Open the new address shown by the clock. If you missed it, use discovery in Live or Mirror or check your router’s client list. For a precise check, append <code>/api/info</code> to the clock’s address, for example <code>http://192.168.1.42/api/info</code>. Look for <code>&quot;device&quot;:&quot;MiniCast&quot;</code>, <code>&quot;version&quot;:&quot;0.4.0&quot;</code>, <code>&quot;boards&quot;:true</code>, <code>&quot;mode&quot;:&quot;lan&quot;</code> and <code>&quot;saved&quot;:true</code>.</li>
 <li>Open the <a href="#pc">Windows panel</a> or <a href="#android">Android panel</a> and change the brightness. If the display responds, controls are working. Choose a clock face or a source.</li>
 </ol>
 <div class="scroll"><table>
@@ -347,9 +379,9 @@ pre code {padding:0;background:none;color:inherit;font:14px/1.6 Consolas,monospa
 <ol>
 <li>Obtain the original <code>SDPro_V1.0.6_20260525_174828.bin</code>, <strong>488,304 bytes</strong>, from the seller. Use the commands in step 1 with the factory filename. Expected SHA-256 is <code>058e2ebcb9a35bc6a8c4e18a5441a26a88fae74d0e7684053a3bdea496cf529b</code>. The public ZIP excludes this file. It restores the application only. Keep a separate full flash backup.</li>
 <li>Stop sharing. On the clock’s built-in page on your home network, expand <strong>Wi-Fi та дані підключення</strong> (connection details), choose <strong>Перейти у режим налаштування Wi-Fi</strong> (switch to Wi-Fi setup) and confirm. If the clock is already showing its hotspot, continue. If an older version lacks this option, consult the instructions for that version.</li>
-<li>Join <code>MiniCast-XXXXXX</code>, open <a href="http://192.168.4.1/">http://192.168.4.1/</a> and enter the older build’s PIN if required. Expand <strong>Повернення до SD Pro V1.0.6</strong> (restore SD Pro). On 0.3.2 this section only appears on the embedded page in hotspot mode on a device with 4 MB of flash.</li>
+<li>Join <code>MiniCast-XXXXXX</code>, open <a href="http://192.168.4.1/">http://192.168.4.1/</a> and enter the older build’s PIN if required. Expand <strong>Повернення до SD Pro V1.0.6</strong> (restore SD Pro). On 0.3.2 and 0.4.0 this section only appears on the embedded page in hotspot mode on a device with 4 MB of flash.</li>
 <li>Choose the original factory BIN with its exact name. This form only accepts the specified SD Pro image. Press <strong>Перевірити файл і повернути SD Pro</strong> (verify file and restore SD Pro), confirm once and wait for the automatic restart. Keep power connected throughout <strong>Restoring / Keep power on</strong>.</li>
-<li>Check for <strong>SD Pro V1.0.6</strong> on startup. To install MiniCast 0.3.2, reconnect to the factory clock, repeat <a href="#ota-files">step 1</a> and choose <strong>one</strong> of methods 2A or 2B. You may need to set up Wi-Fi again.</li>
+<li>Check for <strong>SD Pro V1.0.6</strong> on startup. To install MiniCast 0.4.0, reconnect to the factory clock, repeat <a href="#ota-files">step 1</a> and choose <strong>one</strong> of methods 2A or 2B. You may need to set up Wi-Fi again.</li>
 </ol>
 <p><a id="help"></a></p>
 <h2 id="troubleshooting">Troubleshooting</h2>
@@ -400,9 +432,10 @@ pre code {padding:0;background:none;color:inherit;font:14px/1.6 Consolas,monospa
 <ul>
 <li><a href="Windows">Windows</a> contains Live and the editor. On Windows with .NET Framework 4.x, run <code>.\tools\windows.ps1 -Test</code> from the project root. The output is <code>out\MiniCastLive.exe</code>. The optional <code>Start.cmd</code> launches the older browser-based Studio for compatibility. Live runs independently.</li>
 <li><a href="Android">Android</a> uses JDK 17, Android SDK Platform 35 and Build Tools 35.0.0. Set <code>JAVA_HOME</code> and <code>ANDROID_HOME</code>, run <code>python tools/android-tests.py</code>, then <code>python Android/build.py</code>. Without <code>MC_KEYSTORE</code> and <code>MC_PASSWORD</code>, the build creates a temporary test signing key. Keep your own key outside the repository. The private key for the distributed APK is not included.</li>
-<li><a href="Receiver">Receiver</a> contains the ESP8266 source, embedded web page and <a href="Receiver/licenses">component licenses</a>. Run <code>pio run -d Receiver</code>, then <code>python Receiver/tests/verify.py --image Receiver/.pio/build/sdpro/firmware.bin</code>. To check a factory image independently, add <code>--stock path_to_file</code>. For panel tests, run <code>node Receiver/tests/clock.cjs</code>, <code>node Receiver/tests/hub.cjs</code> and <code>node Receiver/tests/web.cjs</code>. You can build and run <code>logic.cpp</code> and <code>sources.cpp</code> on a PC with a C++17 compiler.</li>
+<li><a href="Receiver">Receiver</a> contains the ESP8266 source, embedded web page and <a href="Receiver/licenses">component licenses</a>. Run <code>pio run -d Receiver</code>, then <code>python Receiver/tests/verify.py --image Receiver/.pio/build/sdpro/firmware.bin</code>. To check a factory image independently, add <code>--stock path_to_file</code>. For panel tests, run <code>node Receiver/tests/clock.cjs</code>, <code>node Receiver/tests/hub.cjs</code>, <code>node Receiver/tests/web.cjs</code> and <code>node Receiver/tests/board.cjs</code>. You can build and run <code>logic.cpp</code> and <code>sources.cpp</code> on a PC with a C++17 compiler.</li>
 </ul>
 <h3 id="what-has-been-tested">What has been tested</h3>
+<p>We upgraded a physical SD Pro from a personalized build of 0.3.2 through factory 1.0.6 to a personalized 0.4.0. We saved a seven-tile analog face, confirmed NTP synchronization and received a weather forecast. The clock redrew the face five times in five seconds without receiving any frames. Live 0.11 read back the exact page configuration from the clock.</p>
 <p>On a physical SD Pro running a personalized build of MiniCast 0.3.2, we verified router connections, weather, NTP, layout switching and frame reception. The native Windows 0.9 panel read data from the physical receiver. We used synthetic images to test window and monitor sharing. An earlier version of Live was tested with World of Tanks for automatic Game mode and FPS readings. Screenshots and network names in this guide use sample data.</p>
-<p>The public receiver build generates its Wi-Fi hotspot credentials on the device. It was built and checked in software. This exact public BIN has not been flashed to the physical clock. Android checks include compilation and local tests for language choice, frame conversion, pacing and protocol behavior. Testing the new app on a physical Android phone, including sustained video throughput, remains a separate step.</p>
+<p>The public 0.4.0 build generates its hotspot credentials on the device. It was built and checked in software. This exact public BIN has not been flashed to the physical clock. On one PC we verified the transfer of all 48 tiles across three Builder pages between Mirror 0.9.0’s Java code and Live 0.11.0 for Windows. Android checks include compilation and local tests for language choice, frame conversion, pacing and protocol behavior. The new editor and sustained video throughput still need testing on a physical Android phone.</p>
 </main></html>

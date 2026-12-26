@@ -124,12 +124,19 @@ summary{cursor:pointer;font-weight:650}details[open] summary{margin-bottom:13px}
 #chooseSources{font-size:13px}.hd h1{font-size:26px}
 }
 @media(max-width:370px){#editor{padding:13px}#faces,#palettes{gap:4px}#faces button{font-size:11px}#palettes button{flex-direction:column;gap:5px}#editor .ctrl{grid-template-columns:1fr auto}#chooseSources span{display:none}#watch .ctrl select{font-size:13px}#editor .switch{font-size:13px}#editor .saveRow button{font-size:13px}#dayControls .switch{gap:6px}#watch .ctrl .switch input{width:36px}#watch .ctrl .switch input:checked:before{left:15px}main,header{padding-left:12px;padding-right:12px}}
+#bJump{font-size:14px;font-weight:600;text-decoration:none}.hd nav,#board .between{flex-wrap:wrap}
+#board{margin-top:16px;scroll-margin-top:12px}#bEdit{border:0;padding:0;margin:0;min-width:0}#bEdit>*+*{margin-top:14px}
+#board .grid>*{min-width:0}#bGrid{margin:auto;width:min(100%,350px);image-rendering:auto;cursor:pointer;box-shadow:none}
+#board label>*{display:block;margin-top:5px}#board select{font-size:16px;font-weight:400;padding:9px 6px}
+#board label{min-width:0}#board input{padding:3px}#board .dock>*{flex:auto}#bPick{flex:1}#bMsg:empty{display:none}
+#bBounds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#bBounds label{font-size:12px}
+@media(max-width:390px){#bBounds{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
 <header><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>MiniCast</div><span class="tag" id="status">Перегляд</span></header>
 <main>
-<div class="hd"><div class="between"><h1>Циферблат</h1><nav class="row"><a id="pcJump" href="#pcPanel" hidden>Показники ПК ↓</a><a id="chooseSources" href="#hub" hidden>Джерела <span>сигналу</span><svg viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a></nav></div><p id="sub">Керувати годинником може кожен у цій локальній мережі. Використовуйте довірений Wi-Fi.</p></div>
+<div class="hd"><div class="between"><h1>Циферблат</h1><nav class="row"><a id="bJump" href="#board" hidden>Конструктор ↓</a><a id="pcJump" href="#pcPanel" hidden>Показники ПК ↓</a><a id="chooseSources" href="#hub" hidden>Джерела <span>сигналу</span><svg viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a></nav></div><p id="sub">Керувати годинником може кожен у цій локальній мережі. Використовуйте довірений Wi-Fi.</p></div>
 <section class="device stack" id="device">
 <div class="dock" id="pair">
 <div class="group" id="ipBox"><input id="ip" aria-label="IP годинника" inputmode="decimal" autocomplete="off" value="192.168.4.1" maxlength="15"></div>
@@ -177,7 +184,35 @@ summary{cursor:pointer;font-weight:650}details[open] summary{margin-bottom:13px}
 </div></div>
 <div class="foot"><div class="saveRow"><button id="styleSave" class="accent">Зберегти й показати</button>
 <button id="syncTime">Звірити час</button></div>
+<p class="info" id="bNotice" hidden>Увімкнено власний циферблат. Щоб повернути стандартні дизайни, <a href="#board">вимкніть його в конструкторі</a>.</p>
 <p class="note" role="status" id="saveMsg"></p></div></section></div>
+<section id="board" class="stack" hidden>
+<div class="between"><h2>Конструктор циферблата</h2><button class="link" id="bRead">Завантажити з годинника</button></div>
+<p class="info" id="bState">Читаю циферблат…</p>
+<fieldset id="bEdit" disabled>
+<div class="grid">
+<div class="stack">
+<canvas id="bGrid" width="480" height="480" aria-label="Ескіз із прикладами даних"></canvas>
+<p class="note">Умовні дані · 4 × 4. Перетягуйте блоки, тягніть за кут для зміни розміру. Торкніться вільного місця, щоб додати блок.</p>
+</div>
+<div class="stack">
+<div class="actions">
+<label>Шаблон<select id="bPreset"><option value="">Вибрати…</option><option>Мікс</option><option>Стрілки</option><option>Гра</option><option>Погода</option></select></label>
+<label>Тло<input id="bBg" type="color"></label></div>
+<div class="between bar"><select id="bPick" aria-label="Блок"></select><button id="bUndo">Назад</button></div>
+<label>Показник<select id="bKey"></select></label>
+<div class="actions"><label>Стиль<select id="bStyle"><option>Картка</option><option>Без тла</option><option>Заливка</option></select></label>
+<label>Колір<input id="bColor" type="color"></label></div>
+<div id="bBounds"></div>
+<div class="actions"><button id="bAdd">+ Додати</button><button id="bDel">Видалити</button></div>
+</div>
+</div>
+<p class="note">Без ПК доступні час, дата й погода. Для датчиків ПК та FPS годинник залишає тире. Для живих даних підключіть MiniCast Live.</p>
+<div class="dock"><button id="bSwitch"></button><button id="bSave">Зберегти</button><button class="accent" id="bShow">Зберегти й показати</button></div>
+<p class="note">Збереження замінить один автономний циферблат і ввімкне його замість ротації. «Зберегти й показати» також призупинить трансляцію.</p>
+</fieldset>
+<p role="status" id="bMsg"></p>
+</section>
 <section class="stack" id="hub" hidden>
 <div class="between"><h2>Джерела</h2><button class="link" id="reloadHub" type="button">Оновити список</button></div>
 <div id="hubModes" class="row" hidden>
@@ -257,7 +292,7 @@ summary{cursor:pointer;font-weight:650}details[open] summary{margin-bottom:13px}
 <details id="restoreBox" hidden><summary>Повернення до SD Pro V1.0.6</summary>
 <p>Тільки для підтвердженої моделі SD Pro V1.0.6, ESP8266 з 4 МБ. Буде замінено програму MiniCast. Потрібен оригінальний файл SDPro_V1.0.6_20260525_174828.bin. Відновлення всього вмісту пам’яті потребує повної резервної копії.</p>
 <div class="stack"><input id="stock" type="file" accept=".bin" aria-label="Заводський файл"><button id="restore" class="danger">Перевірити файл і повернути SD Pro</button><p id="restoreMsg" role="status"></p></div></details>
-<footer class="between"><span>MiniCast 0.3.2 · ESP8266</span><span>RGB565 · 240 × 240</span></footer>
+<footer class="between"><span>MiniCast 0.4.0 · ESP8266</span><span>RGB565 · 240 × 240</span></footer>
 </main>
 <video id="video" muted playsinline hidden></video>
 <script>
@@ -345,7 +380,7 @@ function buttonState(){
  for(const el of $('wifi').elements)el.disabled=working||live;
  $('scan').disabled=$('directMode').disabled=working||live;
  for(const id of ['sample','photo','share'])$(id).disabled=working;
- pcState();
+ pcState();boards.lock();
 }
 function pause(){live=false;epoch++;buttonState()}
 function endMedia(){
@@ -432,6 +467,7 @@ async function request(path,body,timeout=9000){
  }finally{clearTimeout(timer)}
 }
 function disconnect(){
+ boards.reset();
  pcSaved=null;pcLayout=-1;$('pcGame').value='-1';$('pcPanel').hidden=$('pcJump').hidden=true;note('pcMsg','');
  clearSources();$('chooseSources').hidden=$('networkBox').hidden=$('hub').hidden=$('changeBox').hidden=true;
  linked=false;firmware=null;$('status').textContent='Перегляд';$('status').className='tag';
@@ -473,6 +509,7 @@ async function refreshPanel(){
  await reloadSources(true);
  if(!config&&linked&&!hubBusy)await loadDial(true);
  if(!pcDirty())await pcTransfer(false);
+ await boards.refresh();
 }
 $('connect').onclick=refreshPanel;
 async function once(fn,id){
@@ -514,6 +551,168 @@ $('pcReload').onclick=()=>{
  if(!pcDirty())return pcTransfer(false);
  const [layout,game]=pcSaved.split(',');pcLayout=+layout;$('pcGame').value=game;pcEdit()
 };
+// Standalone 4x4 page. Keys follow MixConfig, independent of display order.
+const boards=(()=>{
+ const templates=["1,0A1521,1400311BAFFEA,15301108ED3FF,200122078CEFF,162122281F4C3,0003110FFBD72,0213110FF9DA4,03231108BD7FF,0433110C6A4FF","1,F5F1E7,1800331BE4524,1930112143747,1531110143747,2232110046058,2003212123B4C,2623110C05D00,2733110984C70","1,121118,1600222E2FC6B,1720211FFFFFF,0521210FF8DA7,000221067E8C4,0222210FFB96F,030321075C8FE,0423210BE9AFF","1,071923,1700411D5F5FF,2001220FFCA71,212121081F4C3,222221078CEFF,2303210EAADFF,2423110B0DDFF,2533112FFA78C"];
+ const labels='Температура CPU|Температура SSD|Температура GPU|Завантаження CPU|Завантаження GPU|Пам’ять RAM|Зайнято RAM|Вільно RAM|Усього RAM|На диску вільно|Заряд|Прийом|Передача|Час роботи ПК|Час із секундами|Дата|FPS|Час|Стрілки|День тижня|Погода|Відчутна температура|Вологість|Вітер|Мінімум|Максимум|Схід сонця|Захід сонця'.split('|');
+ const tags='CPU SSD GPU CPU GPU RAM RAM+ RAM– RAM SSD АКБ RX TX ПК ЧАС ДАТА FPS ЧАС ЧАС ДЕНЬ ПОГОДА ВІДЧ. ВОЛ. ВІТЕР МІН МАКС СХІД ЗАХІД'.split(' ');
+ const samples='57° 35° 63° 46% 78% 60% 9.6 6.4 16 312 82% 142 8 5г 10:08:42 21.05 92 10:08 ◷ ЧТ +18° +17° 52% 9км/г +9° +21° 05:20 20:40'.split(' ');
+ const grid=$('bGrid'),edit=$('bEdit'),canvas=grid.getContext('2d');
+ let tiles=[],bg,selected=0,stored='',enabled=false,history=[],drag=null;
+ const exists=()=>linked&&direct&&firmware?.boards===true&&firmware.mode!=='joining';
+ const pack=()=>['1',bg,...tiles.map(t=>String(t[0]).padStart(2,'0')+t.slice(1).join(''))].join(',');
+ const dirty=()=>!!stored&&pack()!==(stored==='none'?templates[3]:stored);
+ const fits=(t,all,i)=>t[0]<28&&t[3]&&t[4]&&t[1]+t[3]<=4&&t[2]+t[4]<=4&&t[5]<=2&&
+   !all.some((a,j)=>i!==j&&a[1]<t[1]+t[3]&&t[1]<a[1]+a[3]&&a[2]<t[2]+t[4]&&t[2]<a[2]+a[4]);
+ function decode(s){
+  if(typeof s!=='string'||s.length>232||!/^1,[0-9A-F]{6}(,[0-9]{7}[0-9A-F]{6})+$/.test(s))return;
+  const a=s.split(',').slice(2).map(v=>[+v.slice(0,2),...v.slice(2,7).split('').map(Number),v.slice(7)]);
+  if(a.every((t,i)=>fits(t,a,i)))return a
+ }
+ function load(s,n=0){
+  tiles=decode(s);selected=n;bg=s.slice(2,8);draw()
+ }
+ function lock(){
+  edit.disabled=!stored||working||live||!exists();$('bRead').disabled=working||live;
+  $('bSwitch').disabled=stored==='none';
+  $('bSave').disabled=stored!=='none'&&enabled&&!dirty();
+  $('bUndo').disabled=!history.length
+ }
+ function remember(){if(history.length===40)history.shift();history.push([pack(),selected])}
+ function change(fn){remember();fn();draw()}
+ function paint(){
+  const c=canvas;
+  c.fillStyle='#'+bg;c.fillRect(0,0,480,480);c.textAlign='center';c.textBaseline='middle';
+  for(let n=0;n<16;n++){
+   let x=n%4*120,y=Math.floor(n/4)*120;
+   if(fits([0,x/120,y/120,1,1,0],tiles,-1)){
+    c.strokeStyle='#84959b';c.lineWidth=2;c.strokeRect(x+6,y+6,108,108);
+    c.fillStyle='#84959b';c.font='32px Arial';c.fillText('+',x+60,y+60)
+   }
+  }
+  tiles.forEach(([k,x,y,w,h,s,color],i)=>{
+   x*=120;y*=120;w*=120;h*=120;
+   c.fillStyle='#'+color+(s===2?'':s===1?'00':'25');c.fillRect(x+4,y+4,w-8,h-8);
+   c.fillStyle=s===2?(parseInt(color,16)>>8&255)>126?'#10242c':'white':'#'+color;
+   c.font='700 21px Arial';c.fillText(tags[k],x+w/2,y+h*.25,w-20);
+   c.font='bold '+Math.min(w*.42,h*.47)+'px Arial';c.fillText(samples[k],x+w/2,y+h*.63,w-16);
+   if(i===selected){
+    c.strokeStyle='#12b692';c.lineWidth=5;c.strokeRect(x+3,y+3,w-6,h-6);
+    c.fillStyle='#12b692';c.fillRect(x+w-23,y+h-23,22,22)
+   }
+  })
+ }
+ function option(select,text,v){
+  const o=document.createElement('option');o.value=v;o.textContent=text;select.append(o)
+ }
+ for(let k of [17,14,18,15,19,20,21,22,23,24,25,26,27,16,...Array.from({length:14},(_,i)=>i)])
+  option($('bKey'),(k<14||k===16?'ПК · ':'')+labels[k],k);
+ const sizes=['Стовпець','Рядок','Ширина','Висота'].map((title,j)=>{
+  const l=document.createElement('label'),s=document.createElement('select');l.textContent=title;l.append(s);$('bBounds').append(l);
+  for(let n=1;n<=4;n++)option(s,n,n-(j<2?1:0));
+  s.onchange=()=>change(()=>tiles[selected][j+1]=+s.value);return s
+ });
+ function free(){
+  for(let n=0;n<16;n++){
+   const t=[17,n%4,Math.floor(n/4),1,1,0,'38AE9E'];if(fits(t,tiles,-1))return t
+  }
+ }
+ function draw(){
+  const t=tiles[selected],pick=$('bPick');
+  pick.replaceChildren();
+  tiles.forEach(([k],i)=>option(pick,(i+1)+' · '+labels[k],i));pick.value=selected;
+  $('bKey').value=t[0];$('bStyle').selectedIndex=t[5];$('bBg').value='#'+bg;$('bColor').value='#'+t[6];
+  sizes.forEach((s,j)=>{
+   s.value=t[j+1];for(const opt of s.children){
+    const test=t.slice();test[j+1]=+opt.value;opt.disabled=!fits(test,tiles,selected)
+   }
+  });
+  const empty=free();
+  $('bDel').disabled=tiles.length===1;$('bAdd').disabled=!empty&&t[3]*t[4]===1;
+  $('bAdd').textContent=empty?'+ Додати':'+ Розділити';
+  $('bSwitch').textContent=enabled?'Вимкнути власний':'Увімкнути збережений';
+  note('bState',enabled?'Увімкнено власний циферблат. Звичайні циферблати й ротацію призупинено.':'Активні звичайні циферблати.');
+  note('bMsg',dirty()?'Є незбережені зміни.':stored==='none'?'Перший ескіз. Збережіть його на годиннику.':'');
+  paint();lock()
+ }
+ $('bPreset').onchange=e=>{
+  const i=e.target.selectedIndex-1;e.target.selectedIndex=0;if(i>=0){remember();load(templates[i])}
+ };
+ $('bPick').onchange=e=>{selected=+e.target.value;draw()};
+ $('bKey').onchange=e=>change(()=>tiles[selected][0]=+e.target.value);
+ $('bStyle').onchange=e=>change(()=>tiles[selected][5]=e.target.selectedIndex);
+ $('bBg').onchange=e=>change(()=>bg=e.target.value.slice(1).toUpperCase());
+ $('bColor').onchange=e=>change(()=>tiles[selected][6]=e.target.value.slice(1).toUpperCase());
+ $('bUndo').onclick=()=>{if(history.length)load(...history.pop())};
+ $('bDel').onclick=()=>{if(tiles.length>1)change(()=>{tiles.splice(selected,1);selected=0})};
+ function append(t){t[0]=[17,20,15,22,23,19,26,27].find(k=>!tiles.some(a=>a[0]===k))??17;selected=tiles.push(t)-1}
+ $('bAdd').onclick=()=>{
+  const empty=free(),t=tiles[selected];
+  if(empty)return change(()=>append(empty));
+  let j=t[3]>=t[4]?3:4;
+  if(t[j]>1)change(()=>{const next=t.slice();t[j]=Math.ceil(t[j]/2);next[j]-=t[j];next[j-2]+=t[j];append(next)})
+ };
+ function point(e){
+  let r=grid.getBoundingClientRect(),x=4*(e.clientX-r.left)/r.width,y=4*(e.clientY-r.top)/r.height;
+  let i=tiles.findIndex(t=>x>=t[1]&&x<t[1]+t[3]&&y>=t[2]&&y<t[2]+t[4]);
+  return {x:Math.floor(x),y:Math.floor(y),i,resize:i===selected&&x>tiles[i][1]+tiles[i][3]-.33&&y>tiles[i][2]+tiles[i][4]-.33}
+ }
+ grid.onpointerdown=e=>{
+  if(edit.disabled||!e.isPrimary)return;
+  drag=point(e);grid.setPointerCapture(e.pointerId);
+  if(drag.i>=0){selected=drag.i;draw()}
+ };
+ grid.onlostpointercapture=grid.onpointercancel=()=>drag=null;
+ grid.onpointerup=e=>{
+  if(!drag||!e.isPrimary||edit.disabled)return;
+  const a=drag,{x,y,i}=point(e);drag=null;
+  if(x<0||y<0||x>3||y>3)return;
+  if(a.i<0)return change(()=>append([17,a.x,a.y,1,1,0,'38AE9E']));
+  if(a.i!==selected||a.x===x&&a.y===y)return;
+  const t=tiles[selected].slice();
+  if(a.resize){t[3]=Math.max(1,x-t[1]+1);t[4]=Math.max(1,y-t[2]+1)}
+  else if(i>=0&&i!==selected)return change(()=>{
+   for(let j=1;j<=4;j++)[tiles[i][j],tiles[selected][j]]=[tiles[selected][j],tiles[i][j]]
+  });
+  else {t[1]=Math.max(0,x-a.x+t[1]);t[2]=Math.max(0,y-a.y+t[2])}
+  if(fits(t,tiles,selected))change(()=>tiles[selected]=t);
+  else note('bMsg','Блок не вміщається. Звільніть місце.',true)
+ };
+ function send(body,show=false){
+  if(!exists()||working||live)return;
+  const target=firmware;
+  return once(async()=>{
+   if(body){
+    const d=await request('/api/board',body,16000);
+    if(target!==firmware)return;
+    if(typeof d?.enabled!=='boolean'||(d.board==='none'?d.enabled:!decode(d.board))||
+       (body!=='get'&&(d.enabled!==(body!=='off')||d.board!==(body.length>3?body:stored))))
+       throw Error('Перевірте циферблат на годиннику.');
+    stored=d.board;enabled=d.enabled;$('bNotice').hidden=!enabled;
+    if(body==='get'){history=[];load(stored==='none'?templates[3]:stored)}
+    else draw()
+   }
+   if(show){
+    note('bMsg','Циферблат збережено. Перемикаю джерело…');
+    const result=await request('/api/select','pause');
+    if(target!==firmware)return;
+    if(result?.mode!=='pause')throw Error('Збережено. Перевірте джерело.');renderSources(result);
+    note('bMsg','Показуємо власний циферблат. Для трансляції виберіть джерело.')
+   }else if(body?.length>3)note('bMsg','Збережено. Після завершення потоку годинник показуватиме цей екран.')
+  },'bMsg')
+ }
+ function write(show){
+  if(!stored||!decode(pack()))return;
+  return send(dirty()||stored==='none'?pack():enabled?'':'on',show)
+ }
+ $('bRead').onclick=()=>{if(!dirty()||confirm('Замінити незбережений ескіз?'))return send('get')};
+ $('bSave').onclick=()=>write(false);$('bShow').onclick=()=>write(true);
+ $('bSwitch').onclick=()=>send(enabled?'off':'on');
+ return {reset(){stored='';enabled=false;history=[];drag=null;$('bNotice').hidden=$('board').hidden=$('bJump').hidden=true},
+  refresh(){if(!exists())return;$('board').hidden=$('bJump').hidden=false;
+   if(location.hash==='#board')$('board').scrollIntoView();if(!dirty())return send('get')},
+  lock,decode,pack,dirty}
+})();
 const sid=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
 const localName='Панель '+sid.slice(-4).toUpperCase();
 let watching=false,hubBusy=false,hubRevision=0,lastList='',seenNames=new Map();

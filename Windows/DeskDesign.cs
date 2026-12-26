@@ -118,6 +118,12 @@ internal sealed class DeskBook
     public int Version, Active;
     public bool AutoGame=true;
     public DeskDesign[] Designs;
+    // A v2 document is byte-compatible with Live 0.10 until the builder is used.
+    internal MixBoard Board;
+    internal bool Custom {get{return Board!=null&&Board.Enabled;}}
+    internal void SetBoard(MixBoard board){
+        Board=board;Version=board==null?CurrentVersion:3;
+    }
     internal DeskDesign Current { get { return Designs[Active]; } }
 
     // A layout that already contains FPS is an explicit choice and stays visible.
@@ -138,11 +144,14 @@ internal sealed class DeskBook
     internal DeskBook Copy()
     {
         var b = new DeskBook { Version=Version, Active=Active, AutoGame=AutoGame, Designs=new DeskDesign[Designs.Length] };
+        b.Board=Board==null?null:Board.Copy();
         for (int i=0; i<Designs.Length; i++) b.Designs[i]=Designs[i].Copy();
         return b;
     }
 
-    internal bool Valid() { return Version==CurrentVersion && ValidLayouts(DeskDesign.Styles.Length); }
+    internal bool Valid() {
+        return (Board==null?Version==CurrentVersion:Version==3&&Board.Valid()) && ValidLayouts(DeskDesign.Styles.Length);
+    }
 
     bool ValidLayouts(int count)
     {
@@ -158,8 +167,10 @@ internal sealed class DeskBook
         {
             if (File.Exists(path) && new FileInfo(path).Length <= 16384)
             {
-                var serializer = new JavaScriptSerializer { MaxJsonLength=16384, RecursionLimit=8 };
-                return serializer.Deserialize<DeskBook>(File.ReadAllText(path, Encoding.UTF8));
+                string raw=File.ReadAllText(path,Encoding.UTF8);
+                if(raw.Contains("__type"))return null;
+                if(raw.Contains("\"Board\""))return LayoutWire.Decode(raw);
+                return new JavaScriptSerializer { MaxJsonLength=16384, RecursionLimit=8 }.Deserialize<DeskBook>(raw);
             }
         }
         catch (Exception) { }
@@ -192,7 +203,7 @@ internal sealed class DeskBook
         string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            File.WriteAllText(temp, new JavaScriptSerializer().Serialize(this), new UTF8Encoding(false));
+            File.WriteAllText(temp, LayoutWire.Encode(this), new UTF8Encoding(false));
             if (File.Exists(path)) File.Replace(temp, path, null);
             else File.Move(temp, path);
         }

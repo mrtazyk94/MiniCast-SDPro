@@ -26,6 +26,7 @@ public final class PcEditorActivity extends Activity implements DesktopLink.Even
     private final ExecutorService files=Executors.newSingleThreadExecutor();
     private final ArrayDeque<PcBook> undo=new ArrayDeque<>();
     private PcEditorView view;
+    private BoardSync boardSync;
     private SharedPreferences prefs;
     private DesktopLink link;
     private AlertDialog dialog;
@@ -55,13 +56,16 @@ public final class PcEditorActivity extends Activity implements DesktopLink.Even
         String ip=getIntent().getStringExtra("ip"),unit=getIntent().getStringExtra("unit");
         clock=ip!=null&&MainActivity.privateIp(ip)&&PanelPolicy.unit(unit);
         link=new DesktopLink(this,clock?ip:"",clock?unit:"",this);
+        boardSync=new BoardSync(this,clock?ip:"",clock?unit:"");
         view=new PcEditorView(this);
         sync();
+        view.tab(state!=null?state.getBoolean("grid"):book.board==null||book.board.enabled);
         if(Build.VERSION.SDK_INT>=33)Back.register(this);
         view.note(local==null?text("Ескіз показує умовні значення.","Preview uses sample values."):
                 text("Завантажено копію з телефона.","Opened the phone copy."),false);
     }
     @Override protected void onSaveInstanceState(Bundle out){
+        out.putBoolean("grid",view.gridVisible());
         out.putString("draft",book.toJson());out.putString("baseline",baseline);
         if(exporting!=null)out.putString("export",exporting);
         super.onSaveInstanceState(out);
@@ -78,6 +82,7 @@ public final class PcEditorActivity extends Activity implements DesktopLink.Even
         if(dialog!=null)dialog.dismiss();
         files.shutdown();
         if(link!=null)link.disconnect();
+        if(boardSync!=null)boardSync.close();
         super.onDestroy();
     }
     private boolean live(){return !closing&&!isFinishing()&&!isDestroyed();}
@@ -108,6 +113,32 @@ public final class PcEditorActivity extends Activity implements DesktopLink.Even
         if(a<0||b<0||a>=6||b>=6||a==b)return;
         PcBook next=book.copy();next.current().swap(a,b);edit(next,b);
     }
+    void editBoard(PcBoard board){
+        PcBook next=book.copy();next.board=board;
+        edit(next,-1);
+    }
+    void onClock(PcBoard board){
+        if(writing||sending!=null)return;
+        final int n=board.active;
+        final PcBook snapshot=book;
+        boardSync.open(board.current().copy(),loaded->{
+            if(!live()||loaded==null)return;
+            if(snapshot!=book){
+                view.note(text("Макет змінився. Відкрийте сторінку годинника знову.",
+                        "Your draft changed. Open the clock page again."),true);
+                return;
+            }
+            try{loaded.check();}
+            catch(IllegalArgumentException invalid){
+                view.note(text("Годинник надіслав несумісний макет.","The clock sent an incompatible page."),true);
+                return;
+            }
+            PcBoard next=board.copy();
+            next.pages[n]=loaded.copy();editBoard(next);
+            view.tab(true);view.top();
+            view.note(text("Циферблат із годинника відкрито в редакторі.","Clock face loaded into the editor."),false);
+        });
+    }
     private void leave(){
         if(sending!=null||writing){
             view.note(text("Дочекайтеся завершення збереження.","Wait for saving to finish."),true);return;
@@ -117,18 +148,25 @@ public final class PcEditorActivity extends Activity implements DesktopLink.Even
                 text("Незбережені зміни в макетах буде втрачено.","Unsaved layout changes will be lost."),
                 text("Вийти","Discard"),new Runnable(){public void run(){finish();}});
     }
-    private void show(AlertDialog.Builder builder){
+    void show(AlertDialog.Builder builder){
         if(dialog!=null)dialog.dismiss();
         dialog=builder.create();
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.show();
     }
-    private void confirm(String title,String message,String yes,final Runnable run){
+    void confirm(String title,String message,String yes,final Runnable run){
         show(new AlertDialog.Builder(this).setTitle(title).setMessage(message)
                 .setNegativeButton(text("Скасувати","Cancel"),null)
                 .setPositiveButton(yes,new DialogInterface.OnClickListener(){
                     @Override public void onClick(DialogInterface d,int i){if(live())run.run();}
                 }));
+    }
+    void boardColor(String title,int current,PcColor.OnColor result){
+        if(dialog!=null)dialog.dismiss();
+        PcBook snapshot=book;
+        dialog=new PcColor(this,title,current,color->{
+            if(live()&&snapshot==book)result.chosen(color);
+        }).dialog;
     }
     private void chooseMetric(final int slot){
         final PcBook original=book;
@@ -169,6 +207,11 @@ public final class PcEditorActivity extends Activity implements DesktopLink.Even
     void action(String tag){
         if(!live())return;
         if("back".equals(tag)){leave();return;}
+        if("tabBoard".equals(tag)||"tabClassic".equals(tag)){
+            view.tab("tabBoard".equals(tag));view.top();
+            return;
+        }
+        if(tag.startsWith("board.")){view.board.action(tag.substring(6));return;}
         if("undo".equals(tag)){
             if(!undo.isEmpty()){
                 book=undo.removeLast();selected=-1;sync();
@@ -218,8 +261,8 @@ public final class PcEditorActivity extends Activity implements DesktopLink.Even
             link.connect();
         }else{
             show(new AlertDialog.Builder(this).setTitle(text("Підключення ПК","Connect a PC"))
-                    .setMessage(text("Збережіть макети на телефоні. Відкрийте налаштування годинника, виберіть «ПК і гра» і натисніть «Редагувати макети на телефоні». Запустіть MiniCast Live на ПК у тій самій мережі.",
-                            "Save the phone copy, then open the clock settings. Go to PC & game and tap “Edit PC layouts on phone”. Start MiniCast Live on the PC on the same network."))
+                    .setMessage(text("Збережіть макети на телефоні. Відкрийте налаштування годинника, виберіть «ПК і гра» і натисніть «Конструктор і макети ПК». Запустіть MiniCast Live 0.11 на ПК у тій самій мережі.",
+                            "Save the phone copy, then open the clock settings. Go to PC & game and tap “Builder & PC layouts”. Start MiniCast Live 0.11 on the PC on the same network."))
                     .setPositiveButton(text("Зрозуміло","OK"),null));
         }
     }
@@ -245,8 +288,8 @@ public final class PcEditorActivity extends Activity implements DesktopLink.Even
                 "Keeping phone layouts. Applying to the PC requires confirmation."),false);
         show(new AlertDialog.Builder(this).setTitle(text("Які макети редагувати?","Which layouts do you want to edit?"))
                 .setMessage(text("На ПК «","The layouts on “")+pcName+
-                        text("» інші макети. Завантаження замінить усі п’ять макетів у редакторі. Копія на телефоні збережеться.",
-                                "” differ. Loading replaces all five layouts in the editor. The saved phone copy is preserved."))
+                        text("» інші макети. Завантаження замінить усі макети й власні сторінки в редакторі. Копія на телефоні збережеться.",
+                                "” differ. Loading replaces all layouts and custom pages in the editor. The saved phone copy is preserved."))
                 .setNegativeButton(text("Залишити мої","Keep mine"),null)
                 .setPositiveButton(text("Завантажити з ПК","Load from PC"),new DialogInterface.OnClickListener(){
                     @Override public void onClick(DialogInterface d,int which){if(live()&&remote!=null)openPC(incoming);}
@@ -255,7 +298,8 @@ public final class PcEditorActivity extends Activity implements DesktopLink.Even
     private void openPC(PcBook incoming){
         if(!book.toJson().equals(incoming.toJson()))remember();
         book=incoming;selected=-1;baseline=book.toJson();sync();view.top();
-        view.note(text("Завантажено п’ять макетів із ПК.","Loaded five layouts from the PC."),false);
+        if(book.board!=null&&book.board.enabled)view.tab(true);
+        view.note(text("Макети завантажено з ПК.","Layouts loaded from the PC."),false);
     }
     private void apply(){
         if(sending!=null||writing)return;
@@ -286,12 +330,13 @@ public final class PcEditorActivity extends Activity implements DesktopLink.Even
             view.note(text("Ці макети вже відкрито.","These layouts are already open."),false);
             return;
         }
-        confirm(text("Відкрити п’ять макетів?","Open five layouts?"),
+        confirm(text("Відкрити набір макетів?","Open layout set?"),
                 text("Замінити вміст редактора ","Replace the current layouts with ")+origin+
                         text("? На ПК нічого не зміниться.","? The PC will not be changed."),
                 text("Відкрити","Open"),new Runnable(){
                     @Override public void run(){
                         edit(PcBook.fromJson(json),-1);view.top();
+                        if(book.board!=null&&book.board.enabled)view.tab(true);
                         view.note(text("Макети відкрито в редакторі.","Layouts opened in the editor."),false);
                     }
                 });
@@ -302,8 +347,8 @@ public final class PcEditorActivity extends Activity implements DesktopLink.Even
         if(snapshot.equals(local)){view.note(text("Ця копія вже на телефоні.","Already saved on this phone."),false);return;}
         if(local==null){transfer(null,snapshot);return;}
         confirm(text("Оновити копію на телефоні?","Update phone copy?"),
-                text("Замінити всі п’ять локальних макетів? Це не змінить налаштувань ПК.",
-                        "Replace all five saved layouts on this phone? The PC will not change."),
+                text("Замінити всі макети й власні сторінки на телефоні? Налаштування ПК залишаться без змін.",
+                        "Replace all layouts and custom pages on this phone? PC settings will stay the same."),
                 text("Зберегти","Save"),new Runnable(){@Override public void run(){transfer(null,snapshot);}});
     }
 
@@ -314,7 +359,7 @@ public final class PcEditorActivity extends Activity implements DesktopLink.Even
         if(save){
             exporting=book.toJson();
             picker.setType("application/json");
-            picker.putExtra(Intent.EXTRA_TITLE,"MiniCast-Layouts-v2.json");
+            picker.putExtra(Intent.EXTRA_TITLE,book.board==null?"MiniCast-Layouts-v2.json":"MiniCast-Layouts-v3.json");
         }else{
             picker.setType("*/*");
             picker.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/json","text/plain","application/octet-stream"});
@@ -367,8 +412,8 @@ public final class PcEditorActivity extends Activity implements DesktopLink.Even
                 if(!live())return;
                 writing=false;
                 if(result==null){
-                    view.note(snapshot==null?text("Потрібен коректний файл MiniCast v2 до 16 КіБ.",
-                            "Choose a valid MiniCast v2 file up to 16 KiB."):
+                    view.note(snapshot==null?text("Потрібен файл MiniCast v2 або v3 до 16 КіБ.",
+                            "Choose a valid MiniCast v2 or v3 file up to 16 KiB."):
                             text("Не вдалося зберегти копію.","Could not save the copy."),true);
                 }else if(snapshot==null){
                     view.note(text("Файл перевірено.","File validated."),false);
@@ -377,7 +422,7 @@ public final class PcEditorActivity extends Activity implements DesktopLink.Even
                     baseline=result;
                     if(uri==null)local=result;
                     view.note(uri==null?text("Копію збережено на телефоні.","Copy saved on this phone."):
-                            text("Усі п’ять макетів експортовано.","All five layouts exported."),false);
+                            text("Усі макети експортовано.","All layouts exported."),false);
                 }
                 session();
             }});
