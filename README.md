@@ -2,6 +2,8 @@
 
 У грі на столі видно FPS і температури. Після виходу з гри повертається звичний макет із навантаженням системи. Якщо вимкнути ноутбук, приблизно за 15 секунд годинник знову показує час, погоду або захід сонця. Для цього вистачає екрана 240 × 240 і домашнього Wi-Fi.
 
+[Подивитися годинник на AliExpress](https://s.click.aliexpress.com/e/_bMX1YUC4) · Перед прошиванням звірте [апаратну ревізію](#firmware). В однакових корпусах трапляються різні плати.
+
 ![П’ять макетів ПК з тими самими демонстраційними даними](docs/images/PC-Designs.png)
 
 [Випуск 0.9](https://github.com/mrtazyk94/MiniCast-SDPro/releases/tag/v0.9.0) · [Завантаження](#download) · [Перше підключення](#wifi) · [Windows](#pc) · [Android](#android) · [Встановлення прошивки](#firmware) · [Якщо щось не працює](#help) · [Збірка з коду](#build)
@@ -11,11 +13,13 @@
 
 | Де користуватися | Файл | Як запустити |
 |---|---|---|
-| Windows 10 / 11 | [MiniCast Live 0.9](downloads/MiniCastLive.exe?raw=1) | Збережіть EXE в окремій папці й запустіть. Інсталятор не потрібен. Програма без цифрового підпису Windows. |
-| Android 10 і новіший | [MiniCast Mirror 0.7](downloads/MiniCast-Mirror-0.7.apk?raw=1) | Відкрийте APK на телефоні. Якщо вже є Mirror 0.6 з тим самим підписом, її можна оновити на місці. |
-| Тільки для сумісного SD Pro | [MiniCast 0.3.2 для ESP8266](downloads/SDPro_MiniCast_0.3.2.bin?raw=1) | Спершу перевірте модель і прочитайте [про ризики запису](#firmware). |
+| Windows 10 / 11 | [MiniCast Live 0.9](https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.9.0/MiniCastLive.exe) | Збережіть EXE в окремій папці й запустіть. Інсталятор не потрібен. Програма без цифрового підпису Windows. |
+| Android 10 і новіший | [MiniCast Mirror 0.7](https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.9.0/MiniCast-Mirror-0.7.apk) | Відкрийте APK на телефоні. Якщо вже є Mirror 0.6 з тим самим підписом, її можна оновити на місці. |
+| Тільки для сумісного SD Pro | [MiniCast 0.3.2 для ESP8266](https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.9.0/SDPro_MiniCast_0.3.2.bin) | Спершу перевірте модель і прочитайте [про ризики запису](#firmware). |
 
-[Контрольні суми SHA-256](downloads/SHA256SUMS.txt) · [Увесь проєкт разом зі статтею](https://github.com/mrtazyk94/MiniCast-SDPro/archive/refs/heads/main.zip)
+[Контрольні суми SHA-256](https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.9.0/SHA256SUMS.txt) · [Увесь проєкт разом зі статтею](https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.9.0/MiniCast-0.9.zip)
+
+**Якщо завантаження не почалося**, відкрийте [сторінку випуску](https://github.com/mrtazyk94/MiniCast-SDPro/releases/tag/v0.9.0) у звичайному браузері та розгорніть **Assets**. Або [завантажте ZIP з усіма файлами](https://github.com/mrtazyk94/MiniCast-SDPro/archive/refs/heads/main.zip), розпакуйте його й відкрийте папку `downloads`.
 
 **Уже є MiniCast 0.3.2?** Завантажте лише потрібну програму. У ній можна вибрати циферблат, змінити Wi-Fi, перевірити погоду та перемкнути джерело без браузера. Для керування з телефона трансляція екрана не потрібна.
 
@@ -136,7 +140,7 @@
 
 На тестовому екземплярі спочатку з’являвся напис SD EN V1.1.8. Після перевірки моделі вдалося перейти на заводську SD Pro 1.0.6. Вона запрацювала з точкою доступу телефона на 2,4 ГГц. Цей результат стосується одного пристрою. **Якщо версія або плата відрізняються, не встановлюйте цей BIN навмання.**
 
-1. Завантажте `SDPro_MiniCast_0.3.2.bin` і звірте SHA-256 з таблицею у [файлі сум](downloads/SHA256SUMS.txt). У PowerShell для цього є команда `Get-FileHash .\SDPro_MiniCast_0.3.2.bin -Algorithm SHA256`.
+1. Завантажте `SDPro_MiniCast_0.3.2.bin` і звірте SHA-256 з таблицею у [файлі сум](https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.9.0/SHA256SUMS.txt). У PowerShell для цього є команда `Get-FileHash .\SDPro_MiniCast_0.3.2.bin -Algorithm SHA256`.
 2. На сумісній заводській версії відкрийте сторінку годинника за його адресою й знайдіть **Firmware Update (OTA)**. Звірте вказівку про прошивку **SD PRO**. Якщо моделі немає, сторінка інша чи оновлення відсутнє, зупиніться. Збережіть префікс імені файлу `SDPro` для [заводського механізму оновлення](https://github.com/michaeldale/smartclock-oss#install).
 3. Виберіть лише цей BIN, підтвердьте запис один раз і дочекайтеся перезапуску. Не від’єднуйте живлення. Розрив Wi-Fi під час перезапуску можливий. Якщо відповідь загубилася, спочатку перевірте екран і список мереж.
 4. Після появи MiniCast поверніться до [першого підключення](#wifi). Далі для повсякденного керування достатньо Live або Mirror.

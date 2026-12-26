@@ -4,6 +4,7 @@ param()
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $html=(ConvertFrom-Markdown -Path (Join-Path $root 'README.md')).Html
+$html=$html -replace 'https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v[0-9.]+/([^/"?]+[.](?:bin|exe|apk|txt))','downloads/$1'
 $html=$html.Replace('?raw=1','').Replace('<table>','<div class="scroll"><table>').Replace('</table>','</table></div>')
 $before=@'
 <!doctype html>
