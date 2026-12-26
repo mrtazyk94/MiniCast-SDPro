@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary
+*.bin binary
+*.exe binary
+*.apk binary
+Receiver/web/index.html -text
+downloads/SHA256SUMS.txt -text

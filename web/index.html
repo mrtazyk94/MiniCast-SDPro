@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>MiniCast Studio · Керування дисплеєм</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{--ink:#172524;--dim:#546662;--edge:#d9e1db;--paper:#fff;--green:#136250;--mint:#a9f4c5;--focus:#1977b4;--mono:Consolas,monospace}
+body{margin:0;background:#f2f5f1;color:var(--ink);font:15px/1.48 'Segoe UI',Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}button,.btn,select{cursor:pointer}button,.btn{font-weight:600;transition:background .15s,border-color .15s;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:white;border:1px solid #cbd6ce;padding:10px 15px;border-radius:11px;text-decoration:none;min-height:43px}
+button:not(:disabled):hover,.btn:hover{background:#eef4ef;border-color:#88a099}button:disabled{opacity:.44;cursor:default}
+button.dark,.dark:not(:disabled):hover{background:#193a34;color:#fff;border-color:#193a34}button.dark:not(:disabled):hover{background:#265349}
+button.primary{color:#fff;background:var(--green);border-color:var(--green);padding:13px 17px}button.primary:not(:disabled):hover{background:#0a493c}button.stop{background:#9b3932;border-color:#9b3932;color:white}
+button.stop:not(:disabled):hover{background:#732b25}.warn{color:#a63b26!important}
+input:not([type=range]),select{min-width:0;padding:10px 12px;border:1px solid #cbd6ce;background:#fbfcfa;border-radius:10px}input[type=range]{min-width:0;width:100%;accent-color:var(--green);margin:4px 0 0}input[type=text],input[type=password]{font-family:var(--mono);letter-spacing:.01em}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+svg{flex-shrink:0;width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,3vw,38px);line-height:1.14;font-weight:650;letter-spacing:-1.35px}
+h2{font-size:20px;font-weight:650;letter-spacing:-.45px}h3{font-size:15px;font-weight:650}
+.wrap{max-width:1100px;margin:0 auto;padding:0 32px}
+header{border-bottom:1px solid var(--edge);background:#ffffffaa}
+header .wrap,.row,.between,.identity,.modes,.cluster{display:flex;align-items:center;gap:12px}
+header .wrap,.between{justify-content:space-between}
+header .wrap{min-height:74px}.identity{gap:10px;font-size:21px;font-weight:700;letter-spacing:-.8px}
+.identity span{font-weight:400;color:var(--dim)}.identity svg{width:34px;height:34px} .tiny{font-size:12px;font-weight:600;letter-spacing:.06em}
+.caption,.muted{color:var(--dim);font-size:14px}.caption{font-size:13px}
+.pill{display:inline-flex;gap:8px;align-items:center;font-weight:600;font-size:13px;color:#50665f;background:#edf1ed;border-radius:20px;padding:6px 11px}
+.pill:before,.stage .live:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}.pill.ok{color:#0f6549;background:#def4e6}
+main{padding:32px 0 44px}.heading{margin-bottom:24px;align-items:flex-end}.heading p{margin:7px 0 0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.stage,.card{border-radius:22px}.card{background:var(--paper);border:1px solid var(--edge);padding:22px 24px;box-shadow:0 3px 7px #29382f03}
+.stage{background:#1c2d2c;color:white;padding:20px 23px;position:relative;overflow:hidden}
+.stage .between{color:#cfe0dc;font-weight:500;font-size:13px}.stage .live{display:flex;gap:7px;align-items:center;color:var(--mint)}
+.frame{display:flex;justify-content:center;align-items:center;padding:38px 0 40px;background:radial-gradient(ellipse at center,#30534a 0%,transparent 70%)}
+.bezel{background:#0b1012;padding:12px;border-radius:25px;width:min(83%,310px);box-shadow:inset 0 1px 1px #ffffff46,inset 0 -2px 1px #020808,0 18px 24px -8px #020e0b8f,0 0 0 2px #121e1e}
+canvas{display:block;width:100%;aspect-ratio:1;border-radius:14px;background:#0e1619;touch-action:none}canvas.drag{cursor:grab}canvas:active.drag{cursor:grabbing}
+.stage button{background:#ffffff0c;border-color:#ffffff32;color:white;min-height:36px;font-size:13px;padding:7px 12px}.stage button:not(:disabled):hover{background:#ffffff23;border-color:#ffffff55}
+.stage output{font-family:var(--mono);color:#cde1dd}.modes{background:#eff3ef;border-radius:12px;padding:4px;gap:4px}
+.modes button{background:none;border:1px solid transparent;padding:9px 8px;flex:1;font-size:14px;min-height:40px;line-height:1.3;white-space:nowrap;color:#51645e}
+.modes button[aria-pressed=true]{color:#173f34;background:white;border-color:#dbe4de;box-shadow:0 2px 3px #17352609}
+.note{background:#f0f6f1;color:#344e45;padding:12px 15px;border-radius:11px;font-size:14px}
+fieldset{margin:0;border:0;padding:0;min-width:0}.section{display:grid;gap:13px}.box{display:grid;gap:6px}.box>span:first-child{font-size:13px;font-weight:600}
+label input{width:100%}.between label{font-size:14px;font-weight:600} .form{display:flex;gap:10px;align-items:end}.form label{flex:1;min-width:0}.form button{flex-shrink:0}
+.sep{height:1px;background:#e3e9e4}.actions{display:grid;gap:10px}.fit button{font-size:13px;padding:5px 11px;min-height:34px}.fit button[aria-pressed=true]{background:#e4f5e9;color:#11513f;border-color:#9fc7b3}
+.metriclist{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metriclist div{padding:10px 12px;background:#f2f5f1;border-radius:12px}.metriclist small{display:block;color:var(--dim);font-size:12px}
+.metriclist strong{font-size:21px;line-height:1.4;font-variant-numeric:tabular-nums;font-weight:600}
+.metriclist.thermal{grid-template-columns:repeat(2,minmax(0,1fr))}
+.thermal div{background:#e8f6ed;color:#145543;padding:11px 15px}
+.thermal div+div{background:#fff1e0;color:#824a1c}
+.thermal small{color:inherit;font-size:13px;font-weight:600}
+.thermal strong{display:block;font-size:clamp(28px,3.4vw,37px);line-height:1.15;letter-spacing:-1px;margin-top:5px}
+#result{font-size:14px;color:var(--green);overflow-wrap:anywhere}#result:empty{display:none}
+#speed{font:13px var(--mono);color:#d4e3dd}.link{font-weight:600;font-size:14px;color:var(--green);text-underline-offset:3px;text-decoration-thickness:1px}
+#miniOnly button{padding:7px;font-size:13px;min-height:38px}#miniOnly .row>*{flex:1}
+#sourceTools .between{flex-wrap:wrap;gap:3px}#sourceName{font:inherit;letter-spacing:normal}#selectStudio{background:#e2f6e9;border-color:#8cbea3;color:#10513e}
+footer{padding:0 0 24px;color:var(--dim);font-size:13px}
+@media(max-width:930px){.wrap{padding:0 20px}.layout{gap:16px;grid-template-columns:minmax(0,1fr) minmax(395px,1.2fr)}.card{padding:19px}.form{flex-wrap:wrap}.form label{min-width:135px}.modes button{font-size:13px;padding:8px 5px}}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.wrap{max-width:560px;padding:0 15px}header .wrap{min-height:60px}main{padding-top:22px}.heading{margin-bottom:17px}.heading p{font-size:13px}.identity{font-size:18px}.pill{font-size:12px}.stage{padding:16px 18px}.bezel{width:min(77%,265px)}.frame{padding:18px 0 22px}.stage,.card{border-radius:17px}.stack{gap:13px}.layout{gap:13px}.left{display:contents}.stage{order:0}.right{order:1}.control{order:2}.card{padding:16px}.section{gap:10px}h2{font-size:18px}}
+@media(max-width:405px){.modes button svg{display:none}.form button{padding:10px}.fit{gap:6px}.fit button{padding:6px 9px}.metriclist div{padding:8px}.identity span{display:none}.stage .between{font-size:12px}.stage{padding:15px 13px}}
+dialog{border:1px solid #d9e1db;border-radius:20px;max-width:min(440px,94vw);padding:23px;color:var(--ink);box-shadow:0 25px 100px #0003}
+dialog::backdrop{background:#0b1616a1}dialog img{width:174px;height:174px;border-radius:12px;align-self:center}dialog .row{justify-content:flex-end}
+</style></head>
+<body>
+<header><div class="wrap">
+<div class="identity"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="35" height="35" x=".5" y=".5" rx="10" fill="#153e35" stroke="none"/><path d="M8 21v-9a2 2 0 012-2h16a2 2 0 012 2v12a2 2 0 01-2 2H16" stroke="#abf3c5" stroke-width="2.4"/><path d="M8 26h.1M8 17a9 9 0 019 9M8 21.5a4.5 4.5 0 014.5 4.5" stroke="#fff" stroke-width="2.2"/></svg><div>MiniCast <span>Studio</span></div></div>
+<span class="pill" id="status" role="status">Без з’єднання</span></div></header>
+<div class="wrap"><main>
+<div class="heading"><h1>Дисплей годинника</h1><p class="muted">Виберіть джерело, перевірте кадр і надішліть його на екран.</p></div>
+<div class="layout">
+<div class="stack left">
+<div class="stage">
+<div class="between"><span id="stageTitle">Показники ПК</span><span class="live" id="liveBadge">Попередній перегляд</span></div>
+<div class="frame"><div class="bezel"><canvas width="240" height="240" id="screen" aria-label="Вміст екрана годинника"></canvas></div></div>
+<div class="between"><output id="speed">240 × 240 px</output><button id="save"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Зберегти JPG</button></div>
+</div>
+<section class="card stack control">
+<div class="between"><h2>Підключення</h2><span id="type" class="caption">Wi-Fi</span></div>
+<div class="form"><label class="box"><span>IP годинника</span><input id="ip" type="text" autocomplete="off" inputmode="decimal" maxlength="15" placeholder="IP з дисплея"></label><button class="dark" id="connect">Підключити</button></div>
+<p id="conn" class="muted" role="status">Перевірте IP з екрана годинника. Обидва пристрої мають бути в одній мережі.</p>
+<div id="stockLinks" hidden class="row"><a id="site" class="link" target="_blank" rel="noopener noreferrer">Керування годинником ↗</a><a id="album" class="link" target="_blank" rel="noopener noreferrer">Альбом ↗</a></div>
+<div id="miniOnly" class="section" hidden>
+<label id="pinRow" class="box" hidden><span>PIN з дисплея MiniCast</span><input type="password" id="pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="8 цифр"></label>
+<div id="sourceTools" class="section" hidden>
+<label class="box"><span class="between">Назва цієї студії <span class="caption" id="nameBytes"></span></span>
+<input type="text" id="sourceName" maxlength="48" autocomplete="off" spellcheck="false" aria-describedby="nameBytes"></label>
+<a id="sourcePanel" class="link" target="_blank" rel="noopener noreferrer">Вибір джерела на годиннику ↗</a>
+</div>
+<div class="row"><button id="clock">Повернути час</button><button id="home">Показати PIN</button></div>
+<label class="box"><span>Яскравість <output id="light">65%</output></span><input id="brightness" type="range" min="5" max="100" value="65"></label>
+</div>
+</section>
+</div>
+<div class="stack right">
+<section class="card stack">
+<h2>Джерело кадру</h2>
+<div class="modes" role="group" aria-label="Джерело кадру">
+<button id="stats" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 18v-5m5 5V6m5 12V9m5 9V4" stroke-width="2.5"/></svg>Дані ПК</button>
+<button id="window" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M12 17v4m-5 0h10"/></svg>Екран</button>
+<button id="photo" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M3 17l5-4 4 3 4-5 5 5"/></svg>Фото</button>
+</div>
+<div id="statsBox" class="section">
+<div class="metriclist thermal"><div><small>Температура CPU</small><strong id="cpuTemp">—</strong></div><div><small>Температура SSD</small><strong id="ssdTemp">—</strong></div></div>
+<div class="metriclist"><div><small>Процесор</small><strong id="cpu">—</strong></div><div><small>Відеокарта</small><strong id="gpu">—</strong></div><div><small>Пам’ять</small><strong id="ram">—</strong></div></div>
+<label class="box"><span>Вигляд на дисплеї</span><select id="skin"><option value="thermal">Температура CPU та SSD</option><option value="system">Завантаження й температура</option><option value="trend">Графік завантаження</option><option value="clock">Годинник і дані ПК</option></select></label>
+<p class="caption" id="sensors" aria-live="polite">Читаю показники Windows…</p>
+</div>
+<div id="windowBox" class="section" hidden>
+<button id="capture" class="dark">Вибрати вікно, вкладку чи екран</button>
+<div id="captureActions" class="between" hidden><button id="freeze">Зафіксувати кадр</button><button id="cancelMedia">Завершити</button></div>
+<p class="muted">Браузер запитає дозвіл. Щоб показати ділянку вікна, збільште й перетягніть зображення на дисплеї.</p>
+</div>
+<div id="photoBox" class="section" hidden>
+<input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/bmp" hidden>
+<button id="choose" class="dark">Вибрати фото на ПК</button>
+<p class="muted">Підходять JPG, PNG, WebP і BMP. Можна вставити скриншот із буфера через Ctrl+V.</p>
+</div>
+<div id="crop" class="section" hidden>
+<div class="row fit"><button id="contain" aria-pressed="true">Вмістити</button><button id="cover" aria-pressed="false">Заповнити</button><button id="rotate">Повернути</button></div>
+<div><div class="between"><label for="zoom">Масштаб</label><output id="zoomLabel">1×</output></div><input id="zoom" type="range" min="100" max="1600" step="5" value="100"></div>
+</div>
+</section>
+<section class="card stack">
+<div class="between"><h2>На годинник</h2><span class="caption" id="outMode">Окремий кадр</span></div>
+<p class="note" id="help">Підключіть MiniCast, щоб передавати вибране вікно, фото чи показники без запису у флешпам’ять.</p>
+<div id="liveTools" hidden class="section"><div class="between"><label for="fps">Частота</label><select id="fps"><option value="1">1 кадр/с</option><option value="2" selected>2 кадри/с</option><option value="4">4 кадри/с</option><option value="6">6 кадрів/с</option></select></div></div>
+<div class="actions"><button class="primary" id="send" disabled>Надіслати кадр</button><button id="cast" hidden>Почати трансляцію</button></div>
+<button id="selectStudio" hidden>Показувати з цієї студії</button>
+<div id="result" aria-live="polite"></div>
+</section>
+</div>
+</div>
+</main>
+<footer>MiniCast Studio · 0.8 &nbsp; / &nbsp; Обробка на цьому ПК. Локальне передавання через Wi-Fi.</footer>
+</div>
+<dialog id="review" aria-labelledby="reviewTitle"><form class="stack" method="dialog">
+<h2 id="reviewTitle">Додати кадр до альбому?</h2>
+<img id="finalImage" alt="Кадр, який буде надіслано">
+<p class="muted" id="destination"></p>
+<div class="row"><button value="cancel" autofocus>Скасувати</button><button class="primary" value="upload">Надіслати JPG</button></div>
+</form></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('screen'), ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
+const bridge=location.protocol==='http:' && location.hostname==='127.0.0.1';
+let kind='stats', device='', address='', last={}, history=[], source=null, media=null, frozen=false, angle=0,
+    fit='contain', offset={x:0,y:0}, drag=null, gen=0, sending=false, casting=false, sequence=0, cooldown=0, polling=false, connecting=false;
+const ok=v=>typeof v==='number'&&Number.isFinite(v);
+const pct=v=>ok(v)?Math.round(v)+'%':'—';
+const temp=v=>ok(v)?Math.round(v)+'°C':'—';
+const pad=n=>String(n).padStart(2,'0');
+function note(id,msg,err=false){$(id).textContent=msg;$(id).classList.toggle('warn',err)}
+const result=(msg,err=false)=>note('result',msg,err);
+let openClock=false, sources=false, session=null, phase='', leaving=false;
+const utf8=new TextEncoder();
+function saved(key){try{return sessionStorage.getItem('mini.web.'+key)}catch{return null}}
+function remember(key,value){try{sessionStorage.setItem('mini.web.'+key,value)}catch{}}
+function tabId(){
+ const old=saved('id');
+ if(/^[a-f0-9]{16}$/.test(old))return old;
+ const id=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');
+ remember('id',id);return id
+}
+const studioId=tabId();
+function checkName(){
+ const raw=$('sourceName').value,value=raw.trim(),length=utf8.encode(value).length;
+ const valid=length>0&&length<=48&&!/[\x00-\x1f\x7f-\x9f]/.test(raw);
+ note('nameBytes',valid?length+' / 48 байтів':'Введіть від 1 до 48 байтів',!valid);
+ $('sourceName').setAttribute('aria-invalid',String(!valid));
+ if(valid)remember('name',value);
+ return valid?value:''
+}
+$('sourceName').value=saved('name')||'Студія ПК '+String(parseInt(studioId.slice(-8),16)%10000).padStart(4,'0');
+$('sourceName').oninput=checkName;checkName();
+function text(msg,x,y,px,color='#eef6f1',w=600,align='left',face='Segoe UI'){
+ ctx.fillStyle=color;ctx.font=w+' '+px+'px "'+face+'",Arial,sans-serif';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(msg,x,y);
+}
+function box(x,y,w,h,fill,r=0){
+ ctx.fillStyle=fill;ctx.beginPath();
+ if(r&&ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);
+ ctx.fill()
+}
+const series=[['cpu','CPU','#9aefbd'],['gpu','GPU','#77bbfb'],['ram','RAM','#ffbd80']];
+function dashboard(){
+ const d=new Date(), clock=pad(d.getHours())+':'+pad(d.getMinutes()), style=$('skin').value;
+ const pale='#a3b7ba',bright='#f3f8f6';
+ box(0,0,240,240,'#101b20');
+ if(style==='thermal'){
+  text('ТЕМПЕРАТУРА',14,21,13,pale,700);
+  text(clock,226,21,17,bright,650,'right','Consolas');
+  [['CPU',last.cpuTemp,'#9aefbd','#17332f'],['SSD',last.ssdTemp,'#ffbd80','#342b26']].forEach(([label,value,color,fill],i)=>{
+   const y=40+i*70;
+   box(10,y,220,63,fill,11);
+   text(label,23,y+32,19,color,700);
+   text(ok(value)?String(Math.round(value)):'—',185,y+31,47,bright,700,'right','Consolas');
+   text('°C',190,y+30,20,color,650);
+  });
+  series.forEach(([key,name,col],i)=>{
+   const x=46+i*74;text(name,x,194,13,col,650,'center');text(pct(last[key]),x,217,20,bright,700,'center');
+  });
+  return
+ }
+ if(style==='clock'){
+  text(['НЕДІЛЯ','ПОНЕДІЛОК','ВІВТОРОК','СЕРЕДА','ЧЕТВЕР','П’ЯТНИЦЯ','СУБОТА'][d.getDay()]+'   /   '+pad(d.getDate())+'.'+pad(d.getMonth()+1),120,28,15,'#a9ebc7',650,'center');
+  text(clock,120,84,66,bright,700,'center','Consolas');
+  box(14,135,212,1,'#36454a');
+  series.forEach(([key,name,col],i)=>{const x=48+i*72;text(name,x,163,15,col,700,'center');text(pct(last[key]),x,195,22,bright,700,'center')});
+  return
+ }
+ text(style==='trend'?'ІСТОРІЯ':'СИСТЕМА',15,22,14,pale,700);text(clock,224,22,17,bright,650,'right','Consolas');
+ if(style==='trend'){
+  for(let y=47;y<=147;y+=25)box(15,y,210,1,'#304047');
+  series.forEach(([key,name,col],i)=>{
+   ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();let prev=false;
+   history.forEach((s,j)=>{const v=s[key];if(!ok(v)){prev=false;return}const x=224-(history.length-j-1)*3.54,y=147-Math.max(0,Math.min(v,100));if(prev)ctx.lineTo(x,y);else ctx.moveTo(x,y);prev=true});ctx.stroke();
+   if(ok(last[key]))box(221,144-last[key],6,6,col,3);
+   const x=45+i*75;text(name,x,177,14,col,650,'center');text(pct(last[key]),x,205,21,bright,700,'center')
+  });return
+ }
+ series.forEach(([key,name,col],i)=>{
+  const y=45+i*63,v=last[key];
+  text(name,15,y+12,18,col,700);
+  let extra=i===2?(ok(last.ramUsed)&&ok(last.ramTotal)?last.ramUsed.toFixed(1)+'/'+last.ramTotal.toFixed(1)+' ГіБ':'—'):temp(last[key+'Temp']);
+  text(extra,116,y+13,i===2?12:15,pale,500,'center');
+  text(pct(v),225,y+12,23,bright,700,'right');
+  box(15,y+33,210,9,'#304147',4);
+  if(ok(v)&&v>0)box(15,y+33,Math.max(3,Math.min(210,v*2.1)),9,col,4)
+ })
+}
+async function poll(){
+ if(!bridge||polling||kind!=='stats'||(document.hidden&&!casting))return;
+ polling=true;
+ try{
+  const data=await request('/pc/metrics',{},4200);
+  if(!ok(data.ram))throw Error('Windows ще готує показники.');
+  last=data;history.push(data);if(history.length>60)history.shift();
+  const msg=(ok(data.cpuTemp)?'':'Якщо CPU без показника, запустіть Core Temp. ')+(ok(data.ssdTemp)?'Температура SSD оновлюється кожні 15 с.':'Очікую на дані SSD. Якщо прочерк залишається, датчик недоступний.')+(ok(data.gpuTemp)?' GPU '+temp(data.gpuTemp)+'.':'');
+  if($('sensors').textContent!==msg)note('sensors',msg)
+ }catch(e){last={};history=[];note('sensors','Немає свіжих даних. Перевірте, чи працює Start.cmd.',true);if(casting&&kind==='stats')stopCast('Трансляцію зупинено через втрату даних.')}
+ finally{series.forEach(([k])=>$(k).textContent=pct(last[k]));for(const k of ['cpuTemp','ssdTemp'])$(k).textContent=temp(last[k]);if(kind==='stats')paint();polling=false;buttons()}
+}
+function ready(){return kind==='stats'?ok(last.ram):!!source}
+function dims(){
+ if(!source)return;
+ const w=source.videoWidth||source.naturalWidth||source.width,h=source.videoHeight||source.naturalHeight||source.height;
+ if(!w||!h)return;
+ const rw=angle%2?h:w,rh=angle%2?w:h,scale=240/(fit==='cover'?Math.min(rw,rh):Math.max(rw,rh))*(+$('zoom').value/100);
+ return {w,h,scale,limX:Math.max(0,(rw*scale-240)/2),limY:Math.max(0,(rh*scale-240)/2)}
+}
+function paint(){
+ if(kind==='stats'){dashboard();return}
+ const dim=dims();
+ box(0,0,240,240,'#101b20');
+ if(!dim){text(kind==='photo'?'Виберіть фото':'Виберіть вікно',120,120,17,'#c9ded9',600,'center');return}
+ let {w,h,scale,limX,limY}=dim;
+ offset.x=Math.max(-limX,Math.min(limX,offset.x));offset.y=Math.max(-limY,Math.min(limY,offset.y));
+ ctx.save();ctx.translate(120+offset.x,120+offset.y);ctx.rotate(angle*Math.PI/2);ctx.scale(scale,scale);
+ ctx.imageSmoothingQuality='high';try{ctx.drawImage(source,-w/2,-h/2)}finally{ctx.restore()}
+}
+function layout(next=fit){
+ fit=next;offset={x:0,y:0};$('zoom').value='100';$('zoomLabel').textContent='1×';
+ for(const val of ['cover','contain'])$(val).setAttribute('aria-pressed',val===fit);
+ paint()
+}
+canvas.onpointerdown=e=>{if(kind==='stats'||!source)return;canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,ox:offset.x,oy:offset.y,id:e.pointerId}};
+canvas.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const s=240/canvas.getBoundingClientRect().width;offset={x:drag.ox+(e.clientX-drag.x)*s,y:drag.oy+(e.clientY-drag.y)*s};paint()};
+canvas.onpointercancel=canvas.onlostpointercapture=canvas.onpointerup=()=>drag=null;
+$('zoom').oninput=()=>{$('zoomLabel').textContent=+(+$('zoom').value/100).toFixed(2)+'×';paint()};
+$('contain').onclick=()=>layout('contain');$('cover').onclick=()=>layout('cover');
+$('rotate').onclick=()=>{angle=(angle+1)%4;offset={x:0,y:0};paint()};$('skin').onchange=paint;
+function release(){
+ if(media){for(const t of media.getTracks())t.stop();media=null}
+ if(source?.srcObject)source.srcObject=null;
+ source?.close?.();source=null;frozen=false;gen++
+}
+function change(next){
+ if(sending||casting)return;
+ release();kind=next;angle=0;result('');
+ for(const id of ['stats','photo','window']){$(id).setAttribute('aria-pressed',id===kind);$(id+'Box').hidden=id!==kind}
+ $('stageTitle').textContent={stats:'Показники ПК',window:'Екран ПК',photo:'Зображення'}[kind];
+ layout(kind==='photo'?'cover':'contain');buttons();if(kind==='stats')poll()
+}
+for(const id of ['stats','window','photo'])$(id).onclick=()=>{if(kind!==id)change(id)};
+$('choose').onclick=()=>$('file').click();
+$('file').onchange=e=>{const file=e.target.files[0];if(file)loadPhoto(file);e.target.value=''};
+document.addEventListener('paste',e=>{const img=e.clipboardData?.files?.[0];if(img&&img.type.startsWith('image/')&&!casting&&!sending){e.preventDefault();loadPhoto(img)}});
+async function loadPhoto(file){
+ if(!/^image\/(jpeg|png|webp|bmp)$/.test(file.type)||file.size>48*1024*1024)return result('Виберіть JPG, PNG, BMP або WebP до 48 МБ.',true);
+ change('photo');const id=gen;
+ try{
+  const bitmap=await createImageBitmap(file);
+  if(id!==gen){bitmap.close();return}
+  source=bitmap;layout('cover');buttons()
+ }catch{result('Не вдалося прочитати зображення.',true)}
+}
+$('capture').onclick=async()=>{
+ if(!navigator.mediaDevices?.getDisplayMedia)return result('Відкрийте Start.cmd у Windows і виберіть Chrome або Edge.',true);
+ change('window');const id=gen;
+ try{
+  const capture=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:12,max:20}},audio:false});
+  if(id!==gen){capture.getTracks().forEach(t=>t.stop());return}
+  const video=document.createElement('video');video.muted=true;video.playsInline=true;media=capture;video.srcObject=capture;
+  capture.getVideoTracks()[0].onended=()=>{if(capture===media){stopCast();release();paint();buttons();result('Демонстрацію завершено.')}};
+  await video.play();if(id!==gen)return;source=video;layout('contain');buttons()
+ }catch(e){if(id===gen){release();result(e.name==='NotAllowedError'?'Вибір екрана скасовано.':'Не вдалося почати захоплення екрана.',true);buttons()}}
+};
+$('freeze').onclick=()=>{
+ if(!media||!source)return;
+ const snap=document.createElement('canvas');snap.width=source.videoWidth;snap.height=source.videoHeight;snap.getContext('2d').drawImage(source,0,0);
+ release();source=snap;frozen=true;paint();buttons();result('Кадр зафіксовано. Захоплення екрана вимкнено.')
+};
+$('cancelMedia').onclick=()=>{stopCast();change('window')};
+function jpeg(){paint();return new Promise((resolve,reject)=>canvas.toBlob(b=>b&&b.size<=98304?resolve(b):reject(Error('Не вдалося підготувати JPG.')),'image/jpeg',0.92))}
+$('save').onclick=async()=>{try{const url=URL.createObjectURL(await jpeg());const a=document.createElement('a');a.href=url;a.download='MiniCast-'+Date.now()+'.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(url),15000)}catch(e){result(e.message,true)}};
+function valid(ip){const parts=ip.split('.');return parts.length===4&&parts.every(s=>/^(0|[1-9]\d{0,2})$/.test(s)&&+s<=255)&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)}
+async function request(path,opt={},timeout=8500){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),timeout);
+ try{
+  const res=await fetch(path,{...opt,cache:'no-store',redirect:'error',signal:ctrl.signal});
+  let obj=null;try{obj=await res.json()}catch{}
+  const denied=path.endsWith('/api/frame')&&obj?.allowed===false;
+  if(!res.ok||!obj||obj.ok===false||obj.error||denied){
+   const msg=obj?.error&&!String(obj.error).startsWith('bridge_')?String(obj.error):({403:openClock?'Доступ відхилено. Перевірте адресу й мережу.':'Перевірте PIN на дисплеї.',429:'Зачекайте перед повторною спробою.',502:'Пристрій недоступний.',504:'Пристрій не відповідає.'})[res.status]||'Невідома відповідь пристрою.';
+   const err=Error(msg);err.status=denied&&res.ok?423:res.status;err.partial=!!obj?.partial;err.retry=obj?.retryAfter||0;throw err
+  }
+  return obj
+ }catch(err){
+  if(err.name==='AbortError')throw Error('Час очікування вичерпано.');
+  if(err instanceof TypeError)throw Error('Немає зв’язку з програмою. Запустіть Start.cmd.');
+  throw err
+ }finally{clearTimeout(timer)}
+}
+function updateDevice(mode='',msg='',err=false){
+ device=mode;$('status').textContent=mode==='stock'?'SD Pro підключено':mode==='mini'?'MiniCast підключено':'Без з’єднання';
+ $('status').classList.toggle('ok',!!mode);
+ $('type').textContent=mode==='stock'?'SD Pro':mode==='mini'?'MiniCast':'Wi-Fi';
+ $('stockLinks').hidden=mode!=='stock';$('miniOnly').hidden=mode!=='mini';
+ $('sourceTools').hidden=mode!=='mini'||!sources;
+ $('pinRow').hidden=mode!=='mini'||openClock;
+ $('home').textContent=openClock?'Показати IP':'Показати PIN';
+ if(mode==='mini'&&sources)$('sourcePanel').href='http://'+address+'/';
+ else $('sourcePanel').removeAttribute('href');
+ $('connect').textContent=connecting?'Перевіряю…':mode?'Перевірити':'Підключити';
+ if(mode==='stock'){$('site').href='http://'+address+'/';$('album').href='http://'+address+'/photo'}
+ note('conn',msg||'Введіть IP з годинника. Обидва пристрої мають бути в одній мережі.',err);
+ $('help').textContent=mode==='stock'?'Один JPG додається до альбому й вмикає тему Photo. Решта тем і фото залишаться у своїй черзі. Постійна трансляція потребує MiniCast.':
+ mode==='mini'&&sources?'Коли годинник показує інше джерело, студія чекатиме. Вибір джерела доступний також на панелі годинника.':
+ mode==='mini'?'Ця версія працює з одним джерелом. Перед показом зі студії призупиніть інші трансляції, зокрема MiniCast Live.':
+ 'SD Pro зберігає окремі кадри в альбомі. Для безперервного показу потрібна прошивка MiniCast.';
+ buttons()
+}
+function buttons(){
+ const mini=device==='mini',stock=device==='stock',locked=sending||casting||connecting||leaving;
+ const waitSec=Math.ceil((cooldown-Date.now())/1000);
+ $('connect').disabled=locked;$('ip').disabled=locked;$('pin').disabled=locked;
+ $('sourceName').disabled=locked;
+ $('selectStudio').hidden=!(casting&&sources&&phase==='waiting');
+ $('selectStudio').disabled=!!session?.switchNow;
+ for(const id of ['stats','photo','window','capture','choose','freeze','clock','home','brightness'])$(id).disabled=locked;
+ $('cancelMedia').disabled=sending;$('captureActions').hidden=!media;
+ $('crop').hidden=kind==='stats'||!source;canvas.classList.toggle('drag',kind!=='stats'&&!!source);
+ $('liveBadge').textContent=casting?(phase==='waiting'?'Очікування':phase==='showing'?'На дисплеї':'З’єднання…'):frozen?'Кадр зафіксовано':media?'Захоплення екрана':'Попередній перегляд';
+ $('save').disabled=!ready();
+ $('send').disabled=locked||!device||!ready()||(stock&&waitSec>0);
+ $('send').textContent=sending?'Передавання…':stock&&waitSec>0?'Наступний кадр за '+waitSec+' с':stock?'Додати кадр до альбому':'Надіслати кадр';
+ $('cast').hidden=!mini||kind==='photo'||(kind==='window'&&!media&&!casting);
+ $('cast').disabled=!casting&&(!ready()||connecting||sending||leaving);
+ $('cast').textContent=casting?'Зупинити трансляцію':'Почати трансляцію';$('cast').classList.toggle('stop',casting);
+ $('liveTools').hidden=!mini||kind!=='window'||!media;
+ $('outMode').textContent=mini&&kind!=='photo'&&!frozen?'Наживо або один кадр':'Окремий кадр';
+ if(!casting)$('speed').textContent='240 × 240 px'
+}
+$('ip').oninput=()=>{address='';openClock=false;sources=false;$('pin').value='';result('');updateDevice()};
+$('ip').onkeydown=e=>{if(e.key==='Enter')$('connect').click()};
+$('connect').onclick=async()=>{
+ if(!bridge)return note('conn','Відкрийте Start.cmd з папки програми, щоб працював зв’язок із годинником.',true);
+ const addr=$('ip').value.trim();
+ if(!valid(addr))return note('conn','Укажіть локальну IPv4-адресу, наприклад 192.168.4.1.',true);
+ address=addr;openClock=false;sources=false;connecting=true;result('');$('pin').value='';updateDevice('','Перевіряю пристрій…');
+ const root='/device/'+address;let target='',info='',error=false;
+ try{
+  const stock=await request(root+'/stock/info',{},18500);
+  if(stock.stock!==true||!Number.isInteger(stock.photos))throw Error();
+  const unit=({one:'файл',few:'файли',many:'файлів'})[new Intl.PluralRules('uk').select(stock.photos)]||'файлів';
+  target='stock';info='В альбомі '+stock.photos+' '+unit+'. Тема Photo '+(stock.photo?'увімкнена.':'зараз вимкнена.')
+ }catch{
+  try{
+   const mini=await request(root+'/api/info');
+   if(mini.device!=='MiniCast'||mini.side!==240)throw Error();
+   if(['0.3.1','0.3.2'].includes(mini.version)&&(mini.pinRequired!==false||mini.sources!==true))throw Error();
+   openClock=['0.3.1','0.3.2'].includes(mini.version)&&mini.pinRequired===false;
+   sources=mini.sources===true;
+   $('sourcePanel').textContent=mini.faces===true?'Циферблати, погода й джерела ↗':'Вибір джерела на годиннику ↗';
+   $('brightness').value=mini.brightness;$('light').textContent=mini.brightness+'%';
+   target='mini';info='Приймач MiniCast '+mini.version+' · 240 × 240'
+  }catch{error=true;info='Годинник не підтверджено. Перевірте IP і мережу. Якщо видно QR-код, завершіть початкове налаштування.'}
+ }finally{connecting=false;updateDevice(target,info,error)}
+};
+function rgb565(p){
+ const raw=new Uint8Array(p.length/2);
+ for(let i=0,j=0;i<p.length;i+=4){raw[j++]=(p[i]&248)|(p[i+1]>>5);raw[j++]=((p[i+1]&28)<<3)|(p[i+2]>>3)}
+ return raw
+}
+function pack(){paint();return rgb565(ctx.getImageData(0,0,240,240).data)}
+function endpoint(register=false){
+ const pin=openClock?'00000000':$('pin').value.trim();
+ if(device!=='mini'||!valid(address)||!/^\d{8}$/.test(pin))throw Error('Введіть 8 цифр PIN з екрана MiniCast.');
+ const s={pin,address};
+ if(register&&sources){
+  const name=checkName();
+  if(!name)throw Error('Назва студії має містити від 1 до 48 байтів UTF-8 без керівних символів.');
+  s.id=studioId;s.entry=utf8.encode(s.id+'\nweb\n'+name)
+ }
+ return s
+}
+function mini(path,body,s=endpoint()){
+ const headers={'X-Pin':s.pin,'Content-Type':'application/octet-stream'};
+ if(s.id&&path==='frame')headers['X-Source']=s.id;
+ const close=path==='leave';
+ return request('/device/'+s.address+'/api/'+path,{method:'POST',body,headers,keepalive:close,credentials:'omit'},close?3200:14000)
+}
+function blocked(err){return err.status===409||err.status===423}
+async function register(s){
+ s.registered=true;
+ const reply=await mini('source',s.entry,s);
+ if(typeof reply.allowed!=='boolean'||typeof reply.active!=='string'||!['auto','manual','pause'].includes(reply.mode))
+  throw Error('Немає підтвердження від панелі джерел годинника.');
+ return {allowed:reply.allowed&&reply.mode!=='pause'&&reply.active===s.id,paused:reply.mode==='pause'}
+}
+async function leave(s){
+ if(!s?.registered)return;
+ s.registered=false;leaving=true;buttons();
+ try{await mini('leave',s.id,s)}catch{}finally{leaving=false;buttons()}
+}
+async function still(){
+ const s=endpoint(true),data=pack();
+ let sent=false;
+ try{
+  if(s.id){
+   const state=await register(s);
+   if(!state.allowed){
+    const explanation=state.paused?'На годиннику пауза.':'Годинник показує інше джерело.';
+    if(!confirm(explanation+' Перемкнути на цю студію й показати один кадр? Щоб повернути ПК, виберіть MiniCast Live на панелі годинника.')){
+     result('Перемикання скасовано. Кадр не надіслано.');return
+    }
+    // The confirmation dialog can stay open longer than the 15-second lease.
+    const current=await register(s);
+    if(!current.allowed){
+     await mini('select',s.id,s);
+     if(!(await register(s)).allowed)throw Error('Годинник не підтвердив перемикання. Кадр не надіслано.')
+    }
+   }
+  }
+  await mini('frame',data,s);sent=true;
+  result('Дисплей підтвердив отримання кадру.'+(s.id?' Щоб повернути трансляцію з ПК, виберіть MiniCast Live на панелі годинника.':''))
+ }catch(e){
+  if(s.id&&blocked(e))throw Error('Годинник не прийняв кадр. Перевірте вибір джерела на панелі годинника.');
+  throw e
+ }finally{
+  // Let a successful one-shot expire naturally so its image can remain visible.
+  if(!sent)await leave(s)
+ }
+}
+async function action(fn){
+ if(sending||connecting||casting||leaving)return;
+ sending=true;buttons();result('');
+ try{await fn()}catch(e){result(e.message,true)}finally{sending=false;buttons()}
+}
+$('send').onclick=()=>action(async()=>{
+ if(!device||!ready())throw Error('Спершу підключіть годинник і виберіть зображення.');
+ if(device==='mini')return still();
+ if(cooldown>Date.now())return;
+ const image=await jpeg();
+ const dialog=$('review'), url=URL.createObjectURL(image);
+ $('finalImage').src=url;dialog.returnValue='cancel';
+ $('destination').textContent='SD Pro за адресою '+address+' збереже цей JPG і ввімкне тему Photo. Попередні зображення залишаться в альбомі.';
+ const approved=await new Promise(resolve=>{dialog.onclose=()=>resolve(dialog.returnValue==='upload');dialog.showModal()});
+ URL.revokeObjectURL(url);$('finalImage').removeAttribute('src');if(!approved)return;
+ result('Передаю один JPG і перевіряю альбом…');
+ cooldown=Date.now()+60000;
+ try{
+  const data=await request('/device/'+address+'/stock/snapshot',{method:'POST',body:image,headers:{'Content-Type':'image/jpeg','X-Action':'snapshot'}},50000);
+  if(!data.ok||!data.enabled||!data.photo)throw Error('Підтвердження неповне.');
+  result('У черзі Photo є '+data.name+'. Дочекайтеся зміни теми.');
+  note('conn','Тему Photo увімкнено. Кадр підтверджено в альбомі.')
+ }catch(e){
+  if(e.retry)cooldown=Math.max(cooldown,Date.now()+1000*e.retry);
+  throw Error(e.message+' Перевірте альбом, перш ніж надсилати знову.')
+ }
+});
+function stopCast(msg){
+ const s=session;session=null;sequence++;casting=false;phase='';
+ s?.wake?.();leave(s);buttons();if(msg)result(msg)
+}
+function delayCast(s,ms){
+ return new Promise(resolve=>{
+  const timer=setTimeout(done,ms);
+  function done(){clearTimeout(timer);s.wake=null;resolve()}
+  s.wake=done
+ })
+}
+function waitForScreen(paused=false){
+ phase='waiting';$('speed').textContent='Кадри не надсилаються';
+ result(paused?'На годиннику пауза. Студія очікує дозволу на показ.':'Очікую, поки годинник вибере цю студію. Можна перемкнути вручну.');
+ buttons()
+}
+$('selectStudio').onclick=()=>{
+ if(!casting||phase!=='waiting'||!session?.id||session.switchNow)return;
+ session.switchNow=true;session.wake?.();buttons()
+};
+$('cast').onclick=async()=>{
+ if(casting){stopCast('Передавання зі студії зупинено.');return}
+ if(!ready()||device!=='mini'||sending||connecting||leaving)return;
+ let s;
+ try{s=endpoint(true)}catch(e){result(e.message,true);return}
+ session=s;casting=true;phase='starting';const id=++sequence;buttons();
+ const current=()=>casting&&id===sequence;
+ let frames=0,nextCheck=0;result(s.id?'Перевіряю вибір джерела…':'Надсилаю перший кадр…');
+ try{
+  while(current()){
+   try{
+    if(s.id&&(s.switchNow||performance.now()>=nextCheck)){
+     if(s.switchNow){
+      s.switchNow=false;phase='starting';buttons();result('Перемикаю на цю студію…');
+      await mini('select',s.id,s);
+      if(!current())return
+     }
+     const state=await register(s);
+     if(!current())return;
+     if(!state.allowed){
+      waitForScreen(state.paused);nextCheck=0;
+      if(!s.switchNow)await delayCast(s,2000);
+      continue
+     }
+     s.switchNow=false;nextCheck=performance.now()+2000;
+     if(phase==='waiting'){phase='starting';result('Надсилаю перший кадр…');buttons()}
+    }
+    if(!ready())throw Error('Немає свіжих даних для показу.');
+    const t=performance.now();
+    await mini('frame',pack(),s);
+    if(!current())return;
+    if(phase!=='showing'){phase='showing';result('Дисплей приймає кадри зі студії.');buttons()}
+    $('speed').textContent='Кадр '+(++frames)+' · '+Math.round(performance.now()-t)+' мс';
+    const ms=kind==='stats'?1000:1000/Number($('fps').value);
+    await delayCast(s,Math.max(25,ms-(performance.now()-t)))
+   }catch(e){
+    if(!current())return;
+    if(!s.id||!blocked(e))throw e;
+    nextCheck=0;waitForScreen();
+    if(!s.switchNow)await delayCast(s,2000)
+   }
+  }
+ }catch(e){if(id===sequence){stopCast();result(e.message+' Трансляцію зупинено.',true)}}
+};
+$('clock').onclick=()=>action(async()=>{const d=new Date();await mini('clock',pad(d.getHours())+pad(d.getMinutes()));result('Увімкнено годинник. Якщо на пристрої є синхронізація з мережею, діє київський час.')});
+$('home').onclick=()=>action(async()=>{await mini('home','1');result(openClock?'На екрані IP-адреса.':'На екрані адреса та PIN.')});
+$('brightness').oninput=()=>$('light').textContent=$('brightness').value+'%';
+$('brightness').onchange=()=>action(async()=>{await mini('brightness',$('brightness').value);result('Яскравість змінено.')});
+window.addEventListener('pagehide',()=>{stopCast();release()});
+setInterval(()=>{if(media&&!document.hidden)paint()},85);
+setInterval(()=>{if(!document.hidden||casting){buttons();if(kind==='stats'){paint();poll()}}},1000);
+if(!bridge){note('sensors','Запустіть Start.cmd у Windows, щоб побачити дані ПК.');note('conn','Для роботи з годинником запустіть Start.cmd.',true)}
+paint();buttons();poll();
+</script>
+</body></html>
+
