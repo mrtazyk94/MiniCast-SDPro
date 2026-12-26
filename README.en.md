@@ -19,7 +19,7 @@ Keep an eye on game FPS and temperatures without switching windows. When you lea
 | Android 10 or later | [MiniCast Mirror 0.8.0](https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.10.0/MiniCast-Mirror-0.8.apk) | Open the APK on your phone. You can update an earlier installation in place if both APKs have the same signing key. |
 | Compatible SD Pro only | [MiniCast 0.3.2 for ESP8266](https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.10.0/SDPro_MiniCast_0.3.2.bin) | Check the board and read the [flashing precautions](#firmware) first. |
 
-[SHA-256 checksums](https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.10.0/SHA256SUMS.txt) · [Complete project and guide](https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.10.0/MiniCast-0.10.zip)
+[SHA-256 checksums](https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.10.0/SHA256SUMS.txt) · [Complete project and guide](https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.10.0/MiniCast-0.10-Guide.zip)
 
 **If the download does not start**, open the [release page](https://github.com/mrtazyk94/MiniCast-SDPro/releases/tag/v0.10.0) in a browser and expand **Assets**. You can also [download the main branch as a ZIP](https://github.com/mrtazyk94/MiniCast-SDPro/archive/refs/heads/main.zip), extract it and open the `downloads` folder.
 
@@ -27,7 +27,7 @@ Keep an eye on game FPS and temperatures without switching windows. When you lea
 
 **Switch to English.** Both apps start in Ukrainian and remember your choice independently. In Windows, open **УКР ▾** in Live or **УКР / English ▾** in the clock panel and choose **English**. On Android, tap **English** at the top of the main screen. You can switch back to **Українська** at any time. The language setting affects the app and leaves the clock firmware unchanged.
 
-**Still seeing the factory Smart weather clock QR code?** Start with [compatibility and installation](#firmware). The `MiniCast-XXXXXX` network appears after installing MiniCast.
+**First installation on a factory clock** · [Check model and files](#firmware) → [browser](#ota-browser) or [Windows from Initial Setup](#ota-direct) → [verify startup](#ota-check). [Restore SD Pro](#ota-restore).
 
 ## Why we built MiniCast
 
@@ -167,20 +167,130 @@ Open **MiniCast Mirror** and tap **Set up clock and Wi-Fi**. If the clock is off
 5. Stop mirroring in Mirror or from the Android notification. Switching to another source on the clock leaves Android’s capture permission active.
 
 <a id="firmware"></a>
-## Install MiniCast on a factory SD Pro
+## Flash an SD Pro over Wi-Fi and start MiniCast 0.3.2
 
-> **Flashing can leave the clock unable to boot.** Skip this section if you already have MiniCast 0.3.2. MiniCast replaces the stock firmware. Recovery after a failed write or boot may require opening the device and using a USB-to-UART adapter. Before flashing, make a backup, obtain the exact factory recovery image and ensure stable power.
+**Identify the current firmware first.** At a normal power-up, record the first 10–15 seconds on your phone. Pause on `Connecting to WiFi` and read the model and version at the bottom. If an update is already in progress, let it finish.
 
-This project targets **SD Pro V1.0.6, ESP8266 / ESP-12, 4 MB flash, DIO 40 MHz, 4M3M memory layout, ST7789 240 × 240**. The display uses GPIO 14, 13, 15, 0, 2 and 5. Compare your board with the [SD Pro hardware reference](https://github.com/michaeldale/smartclock-oss/blob/main/docs/specifications/hardware.md). The case and QR code alone cannot identify the revision. MiniCast uses USB-C for power and Wi-Fi for data.
+| What the display shows | Next step |
+|---|---|
+| `MiniCast 0.3.2` | You’re ready. [Connect to your router](#wifi) or update just Live or Mirror. |
+| Factory `SD Pro V1.0.6` on a confirmed compatible board | [Prepare the files](#ota-files), then choose one installation method. |
+| `Initial Setup` and a QR code, with the model independently confirmed | After preparation, [open the full control panel](#ota-browser). If the router is unavailable, there is a [Windows alternative](#ota-direct). |
+| An earlier MiniCast version | Check the [factory restore procedure](#ota-restore). |
+| `SD EN V1.1.8`, a different version, an unknown board or only a QR code | Stop. Ask the seller to identify the hardware revision and confirm a compatible upgrade path. |
 
-Our test unit initially displayed SD EN V1.1.8. After checking the model, we were able to install stock SD Pro 1.0.6 and connect it to a 2.4 GHz phone hotspot. That result applies to one unit. **If your board or firmware differs, verify compatibility before using this BIN.**
+> **Flashing replaces the factory software.** You lose access to the original themes, weather and album in MiniCast. Save your photos and settings separately. A failed boot may require opening the clock, a full flash backup and a USB-to-UART adapter. This Wi-Fi procedure does not create a backup. Keep USB-C power connected throughout the update and restart.
 
-1. Download `SDPro_MiniCast_0.3.2.bin` and compare its SHA-256 hash with the [checksums file](https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.10.0/SHA256SUMS.txt). In PowerShell, run `Get-FileHash .\SDPro_MiniCast_0.3.2.bin -Algorithm SHA256`.
-2. On a compatible factory version, open the clock’s IP address in a browser and locate **Firmware Update (OTA)**. Verify that it calls for **SD PRO** firmware. Stop if the model is missing, the page looks different or the update option is unavailable. Keep the `SDPro` filename prefix for the [factory updater](https://github.com/michaeldale/smartclock-oss#install).
-3. Select only that BIN, confirm once and wait for the clock to restart. Keep power connected. Wi-Fi may drop during the restart. If the reply gets lost, check the display and available Wi-Fi networks before taking any further action.
-4. When MiniCast appears, follow the [connection steps](#wifi). Live or Mirror handles everyday controls from then on.
+This build targets **SD Pro V1.0.6, ESP8266 / ESP-12, 4 MB flash, DIO at 40 MHz, 4M3M, ST7789 240 × 240**. [Check the board and display wiring](https://github.com/michaeldale/smartclock-oss/blob/main/docs/specifications/hardware.md) against GPIO 14, 13, 15, 0, 2 and 5. Different models can share a case, Wi-Fi name and QR code. Our unit originally showed `SD EN V1.1.8`. We switched to factory `SD Pro V1.0.6` after checking that particular board. Compatibility with other units showing that version is unknown.
 
-**Restore factory firmware.** Connect directly to the clock’s Wi-Fi and use the recovery section at [192.168.4.1](http://192.168.4.1/). The receiver accepts only the original `SDPro_V1.0.6_20260525_174828.bin` image, 488,304 bytes, SHA-256 `058e2ebcb9a35bc6a8c4e18a5441a26a88fae74d0e7684053a3bdea496cf529b`. Obtain it from the seller. The public package excludes factory firmware, vendor archives and personal flash images. Restoring the program does not restore the entire flash memory.
+<a id="ota-files"></a>
+### 1. Get the files while you have internet access
+
+1. Download [SDPro_MiniCast_0.3.2.bin](https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.10.0/SDPro_MiniCast_0.3.2.bin) and [SHA256SUMS.txt](https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.10.0/SHA256SUMS.txt). If you downloaded the [ZIP with this guide](https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.10.0/MiniCast-0.10-Guide.zip), extract it, open `MiniCast.en.html` and locate both files in `downloads`.
+2. Check the exact name and extension. You need **one BIN file** without a `(1)` suffix or a second extension. Never upload a ZIP, EXE, APK or checksums file to the clock. Obtain the [separate original recovery file](#ota-restore) from your seller in advance.
+3. In Windows File Explorer, open the folder containing the BIN, type `powershell` into the address bar and press Enter. These commands only inspect the file. On Android, check the file size in its properties and use a local SHA-256 utility or verify on a PC.
+
+```powershell
+(Get-Item -LiteralPath .\SDPro_MiniCast_0.3.2.bin).Length
+(Get-FileHash -LiteralPath .\SDPro_MiniCast_0.3.2.bin -Algorithm SHA256).Hash
+```
+
+Expected size for the public 0.3.2 build is **474,800 bytes**. The entire SHA-256 value must match, ignoring letter case.
+
+```text
+305d3a9e88a6a31eb93eab8bab722407e2d1535942f562fc9d05c5198d1ffb29
+```
+
+If the size or hash differs, stop and check the download. Stop any screen sharing before flashing, plug in your laptop and keep it awake. The upload only needs local Wi-Fi. Losing internet access while connected to the clock is normal.
+
+<a id="ota-browser"></a>
+### 2A. Use a browser on your phone or PC
+
+Use the clock’s own factory web page. You can do this step without Live or Mirror. If you have multiple clocks, confirm the address of the one you plan to update.
+
+**If the clock has a local IP address**, join the same home network. Enter `http://` followed by **the clock’s address** shown on its display or in your router’s list of connected devices. For example, if the display says `192.168.1.42`, open `http://192.168.1.42/`. Your address will likely differ.
+
+**If the clock shows a QR code**, join the Wi-Fi network named on the display. Our factory unit used `Smart weather clock Pro`. Stay connected without internet access. Open [http://192.168.4.1/](http://192.168.4.1/) in a regular browser tab. If you see only **Initial Setup**, tap **Refresh List**, select a 2.4 GHz network, enter the router’s password and tap **Connect**. Rejoin that network on your phone or PC and open the new address assigned to the clock. If the QR code keeps coming back, see [method 2B](#ota-direct).
+
+1. Find **Firmware Update (OTA)** in the full factory panel. Verify that the page specifies **SD PRO**. Stop if it names another model or you cannot confirm compatibility.
+2. Use the file picker to open **Downloads** or the extracted `downloads` folder and select `SDPro_MiniCast_0.3.2.bin`. Check the filename next to the button.
+3. Click **Start Update** once and confirm. Leave the tab open. Watch for **Update Success** on the [factory update page](https://github.com/michaeldale/smartclock-oss#install) or an automatic reboot. Wi-Fi can disconnect during restart.
+4. **Go straight to [step 3](#ota-check).** If the reply is lost, check the display first. Do not send a second upload through PowerShell.
+
+<a id="ota-direct"></a>
+### 2B. Use Windows when you can only see Initial Setup
+
+This alternative is for a **confirmed factory SD Pro V1.0.6** without access to the full control panel. We used this route for the personalized build on our test clock. The **Connect** button and Wi-Fi network name alone cannot establish board compatibility.
+
+1. Connect your laptop directly to `Smart weather clock Pro` and verify that [http://192.168.4.1/](http://192.168.4.1/) displays **Initial Setup**. If several clocks use that name, power only the intended clock before starting. Keep just one active connection to the `192.168.4.x` subnet. The `/update_ota` endpoint receives uploads. You do not open it in a browser.
+2. In the PowerShell window from [step 1](#ota-files), paste the entire block, including its opening and closing braces. It checks the BIN, network name, local address and setup page. It cannot identify the physical board.
+3. At the prompt, type `FLASH` in capital letters and press Enter **only if you verified SD Pro V1.0.6**. Pressing Enter with no text cancels. Confirmation sends the file once.
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $file = 'SDPro_MiniCast_0.3.2.bin'
+    $hash = '305d3a9e88a6a31eb93eab8bab722407e2d1535942f562fc9d05c5198d1ffb29'
+    $bin = Get-Item -LiteralPath $file
+    if ($bin.Length -ne 474800 -or (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $hash) {
+        throw 'Wrong BIN or checksum. Nothing sent.'
+    }
+    $wifi = @(netsh.exe wlan show interfaces |
+        Where-Object { $_ -cmatch '^\s*SSID\s*:\s*Smart weather clock Pro\s*$' })
+    $ip = @(Get-NetIPAddress -AddressFamily IPv4 -AddressState Preferred |
+        Where-Object { $_.IPAddress -match '^192\.168\.4\.\d+$' -and $_.IPAddress -ne '192.168.4.1' })
+    if ($wifi.Count -ne 1 -or $ip.Count -ne 1) {
+        throw 'Check the clock Wi-Fi and the PC address. Nothing sent.'
+    }
+    $target = 'http://192.168.4.1'
+    $opts = @('--disable','--noproxy','*','-4','--http1.0','--interface',$ip[0].IPAddress,
+              '--silent','--show-error','--fail','--connect-timeout','5')
+    $page = curl.exe @opts --max-time 10 --max-filesize 180000 "$target/"
+    if ($LASTEXITCODE -ne 0 -or ($page -join ' ') -cnotmatch 'Initial Setup') {
+        throw 'Factory setup page not confirmed. Nothing sent.'
+    }
+    if ((Read-Host 'Verified SD Pro 1.0.6 and stable power? Type FLASH to install') -cne 'FLASH') {
+        return
+    }
+    $reply = curl.exe @opts --max-time 120 -H 'Expect:' -H 'Connection: close' -F "update=@$file;type=application/octet-stream" "$target/update_ota"
+    if ($LASTEXITCODE -ne 0 -or ($reply -join '').Trim() -cne 'OK') {
+        throw 'Upload unconfirmed. Keep power on. Check the display before doing anything else.'
+    }
+    'OK. Leave the clock powered and wait for MiniCast.'
+}
+```
+
+`Nothing sent` means a check stopped the upload. Review the file and connection. `OK` confirms receipt of the file. `Upload unconfirmed` means the result is unknown. In either of the last two cases, keep the clock powered and verify that MiniCast starts.
+
+<a id="ota-check"></a>
+### 3. Verify the first boot
+
+![Example displays after flashing. MiniCast hotspot, joining Wi-Fi and the new LAN address](docs/images/setup.png)
+
+*The illustration uses sample data. Read the eight digits and address from your own display. The built-in web controls below are labeled in Ukrainian.*
+
+1. Wait for an automatic restart. Check the screen after about 30–60 seconds. This is a first check, not a deadline for removing power.
+2. If you see **MiniCast-XXXXXX**, join this new network using all eight digits of the **WI-FI PASSWORD** shown on the clock, including leading zeros. Open [http://192.168.4.1/](http://192.168.4.1/) in a fresh tab. Public version 0.3.2 has no separate PIN. If you already see **Wi-Fi connected**, go to item 4.
+3. Under **Вибрати мережу Wi-Fi** (choose Wi-Fi), tap **Знайти мережі** (find networks). Select your 2.4 GHz home network, enter the **router password** and tap **Підключити** (connect). Allow up to 25 seconds. If the MiniCast hotspot returns at this point, check your network settings. There is no need to flash again.
+4. Rejoin your home network on the PC or phone. Open the new address shown by the clock. If you missed it, use discovery in Live or Mirror or check your router’s client list. For a precise check, append `/api/info` to the clock’s address, for example `http://192.168.1.42/api/info`. Look for `"device":"MiniCast"`, `"version":"0.3.2"`, `"mode":"lan"` and `"saved":true`.
+5. Open the [Windows panel](#pc) or [Android panel](#android) and change the brightness. If the display responds, controls are working. Choose a clock face or a source.
+
+| Symptom | What to do |
+|---|---|
+| `192.168.4.1` does not open | Verify which network you joined. Use `http://` for a direct connection. On your router’s Wi-Fi, use the address the router assigned to the clock. |
+| The old tab still shows the factory form, but the display says MiniCast | Check the Wi-Fi name, join MiniCast and open a fresh tab. Both hotspots can use `192.168.4.1`. |
+| No reply, blank screen or the factory QR code returns after an upload | Avoid another upload and do not interrupt power while flashing. Check nearby networks and the router’s client list. If startup remains unconfirmed, record the message, model and version and seek recovery assistance. |
+
+<a id="ota-restore"></a>
+### Restore SD Pro or upgrade an older MiniCast
+
+This route requires a working MiniCast with the recovery option. Upgrading an older build through the factory firmware involves **two separate writes and restarts**. To return to factory firmware only, stop after the first one.
+
+1. Obtain the original `SDPro_V1.0.6_20260525_174828.bin`, **488,304 bytes**, from the seller. Use the commands in step 1 with the factory filename. Expected SHA-256 is `058e2ebcb9a35bc6a8c4e18a5441a26a88fae74d0e7684053a3bdea496cf529b`. The public ZIP excludes this file. It restores the application only. Keep a separate full flash backup.
+2. Stop sharing. On the clock’s built-in page on your home network, expand **Wi-Fi та дані підключення** (connection details), choose **Перейти у режим налаштування Wi-Fi** (switch to Wi-Fi setup) and confirm. If the clock is already showing its hotspot, continue. If an older version lacks this option, consult the instructions for that version.
+3. Join `MiniCast-XXXXXX`, open [http://192.168.4.1/](http://192.168.4.1/) and enter the older build’s PIN if required. Expand **Повернення до SD Pro V1.0.6** (restore SD Pro). On 0.3.2 this section only appears on the embedded page in hotspot mode on a device with 4 MB of flash.
+4. Choose the original factory BIN with its exact name. This form only accepts the specified SD Pro image. Press **Перевірити файл і повернути SD Pro** (verify file and restore SD Pro), confirm once and wait for the automatic restart. Keep power connected throughout **Restoring / Keep power on**.
+5. Check for **SD Pro V1.0.6** on startup. To install MiniCast 0.3.2, reconnect to the factory clock, repeat [step 1](#ota-files) and choose **one** of methods 2A or 2B. You may need to set up Wi-Fi again.
 
 <a id="help"></a>
 ## Troubleshooting

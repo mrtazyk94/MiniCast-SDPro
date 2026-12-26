@@ -33,6 +33,9 @@ th {background:#153d40;color:white} td {background:white} li {padding:0 0 .5em .
 blockquote, details {background:#e7f5ef;border-left:4px solid #008563;border-radius:4px;padding:.8em 1.1em;margin:1em 0}
 blockquote p {margin:0} summary {cursor:pointer;font-weight:600}
 code {font-size:.87em;background:#e4edeb;padding:.2em;overflow-wrap:anywhere}
+pre {margin:1em 0;padding:1em;background:#0a3033;color:#edfffa;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
+pre code {padding:0;background:none;color:inherit;font:14px/1.6 Consolas,monospace}
+@media print {pre {background:white;color:#142d32;border:1px solid #9dbab6} pre code {font-size:9pt}}
 @media(max-width:540px){main{padding:1.2em 5%}body{font-size:16px}th,td{min-width:6rem;padding:.45em}}
 @media print {img,table {break-inside:avoid} h2,h3{break-after:avoid}.scroll{overflow:visible} body{font-size:11pt}}
 </style>
