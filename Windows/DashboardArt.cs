@@ -203,7 +203,7 @@ internal static class DashboardArt
             Color rule = Mix(bg, ink, 19);
             if (slot == 0)
             {
-                string title = v.Unit.Length == 0 && v.Value.Contains(":") ? "МІЙ ПК" : Heading(degrees);
+                string title = v.Unit.Length == 0 && v.Value.Contains(":") ? UiLang.T("МІЙ ПК") : Heading(degrees);
                 Text(v.Value + v.Unit, accent, 28, 6, 16, 121, StringAlignment.Near);
                 Text(title, ink, 13, w - 6, 18, 62, StringAlignment.Far);
                 using (var p = new Pen(accent, 2) { LineJoin = LineJoin.Round })
@@ -325,7 +325,7 @@ internal static class DashboardArt
             }
             int divider = v.Value.LastIndexOf(':');
             string main = divider > 0 ? v.Value.Substring(0, divider) : v.Value;
-            string unit = divider > 0 ? v.Value.Substring(divider + 1) + " с" : v.Unit;
+            string unit = divider > 0 ? v.Value.Substring(divider + 1) + UiLang.T(" с") : v.Unit;
             Text(main, tint ? accent : ink, 25, w / 2, unit.Length > 0 ? 41 : 48, 57);
             if (unit.Length > 0) Text(unit, accent, 14, w / 2, 63, 38);
             Text(Heading(degrees), accent, 14, w / 2, 95, w - 6);

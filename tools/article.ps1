@@ -3,7 +3,9 @@
 param()
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
-$html=(ConvertFrom-Markdown -Path (Join-Path $root 'README.md')).Html
+foreach ($suffix in @('', '.en')) {
+$html=(ConvertFrom-Markdown -Path (Join-Path $root "README$suffix.md")).Html
+$html=$html.Replace('href="README.md"','href="MiniCast.html"').Replace('href="README.en.md"','href="MiniCast.en.html"')
 $html=$html -replace 'https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v[0-9.]+/([^/"?]+[.](?:bin|exe|apk|txt))','downloads/$1'
 $html=$html.Replace('?raw=1','').Replace('<table>','<div class="scroll"><table>').Replace('</table>','</table></div>')
 $before=@'
@@ -37,4 +39,8 @@ code {font-size:.87em;background:#e4edeb;padding:.2em;overflow-wrap:anywhere}
 <header><div>MINICAST &nbsp; / &nbsp; SD PRO &nbsp; · &nbsp; 240 × 240</div></header>
 <main>
 '@
-[IO.File]::WriteAllText((Join-Path $root 'MiniCast.html'),$before+$html+'</main></html>',[Text.UTF8Encoding]::new($false))
+if ($suffix) {
+    $before=$before.Replace('lang="uk"','lang="en"').Replace('Екран SD Pro для ПК й Android','SD Pro display for PC and Android')
+}
+[IO.File]::WriteAllText((Join-Path $root "MiniCast$suffix.html"),$before+$html+'</main></html>',[Text.UTF8Encoding]::new($false))
+}

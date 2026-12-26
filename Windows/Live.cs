@@ -17,7 +17,7 @@ using System.Windows.Forms;
 using CancellationToken = System.Threading.CancellationToken;
 using CancellationTokenSource = System.Threading.CancellationTokenSource;
 
-internal sealed class Live : Form
+internal sealed partial class Live : Form
 {
     const string AccessPoint = "192.168.4.1";
     const string LegacyVersion = "0.1.1", MultiVersion = "0.2.0", FacesVersion = "0.3.0", PublicVersion = "0.3.1";
@@ -29,12 +29,15 @@ internal sealed class Live : Form
     static readonly Color Muted = Color.FromArgb(78, 101, 108);
     readonly PictureBox preview = new PictureBox();
     readonly CastSession cast = new CastSession();
-    readonly Button castButton = new Button { Enabled=false };
+    readonly CastPace pace = new CastPace();
+    readonly Button castButton = new Button { Enabled=false,UseMnemonic=false };
+    readonly Button language = new Button();
+    readonly Func<Dictionary<string,object>> readMetrics;
     CancellationTokenSource castCancel;
     string normalTitle, castHost, castUnit;
     readonly Label caption = new Label(), count = new Label(), state = new Label(), thermals = new Label();
     readonly Label addressCaption = new Label();
-    readonly LinkLabel targetLabel = new LinkLabel();
+    readonly LinkLabel targetLabel = new LinkLabel { UseMnemonic=false };
     readonly TextBox entry = new TextBox(), address = new TextBox(), pcName = new TextBox();
     readonly Button toggle = new Button(), takeOver = new Button(), sources = new Button(), saveName = new Button();
     readonly ContextMenuStrip sourceMenu = new ContextMenuStrip();
@@ -104,7 +107,7 @@ internal sealed class Live : Form
             var bytes = new byte[8];
             using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(bytes);
             string id = BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant();
-            string name = ValidName(defaultName) ? defaultName : "Мій ПК";
+            string name = ValidName(defaultName) ? defaultName : UiLang.T("Мій ПК");
             var created = new Profile(path, id, name);
             try { created.Save(name, true); }
             catch (IOException)
@@ -136,6 +139,7 @@ internal sealed class Live : Form
     [STAThread]
     public static void Main(string[] args)
     {
+        UiLang.Start(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         bool designMode=args.Length==1 && args[0]=="--design";
         if (designMode) args=new string[0];
         string secret = null, destination;
@@ -392,8 +396,8 @@ internal sealed class Live : Form
     {
         string identity = request("/api/info", null, null);
         if (!IsClock(identity, direct) || (expectedUnit != null && !LocalPair.Matches(identity, expectedUnit)))
-            return new Cycle { Fatal = true, Message = "Перевірте IP, версію та режим MiniCast " +
-                (direct ? "(прямий Wi-Fi)." : "(LAN).") };
+            return new Cycle { Fatal = true, Message = UiLang.T("Перевірте IP, версію та режим MiniCast ") +
+                (direct ? UiLang.T("(прямий Wi-Fi).") : "(LAN).") };
         var info = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(identity);
         var cycle = new Cycle {
             Multi = SourceProtocol(info["version"]),
@@ -406,7 +410,7 @@ internal sealed class Live : Form
         if (cycle.Multi)
         {
             if (!ValidId(id) || !ValidName(name))
-                return new Cycle { Fatal = true, Message = "Не вдалося зберегти профіль ПК у LocalAppData." };
+                return new Cycle { Fatal = true, Message = UiLang.T("Не вдалося зберегти профіль ПК у LocalAppData.") };
             var hello = Utf8.GetBytes(id + "\npc\n" + name);
             Register(cycle,request,hello);
             if (action == "sources")
@@ -433,12 +437,12 @@ internal sealed class Live : Form
     internal static Cycle HttpFailure(int code)
     {
         if (code == 401 || code == 403 || code == 429)
-            return new Cycle { Fatal = true, Message = "Перевірте PIN на годиннику. Повторіть вхід." };
+            return new Cycle { Fatal = true, Message = UiLang.T("Перевірте PIN на годиннику. Повторіть вхід.") };
         if (code == 409 || code == 423)
-            return new Cycle { Message = "Екран зайнятий. Очікуємо дозволу…" };
+            return new Cycle { Message = UiLang.T("Екран зайнятий. Очікуємо дозволу…") };
         if (code == 503)
-            return new Cycle { Message = "Годинник зайнятий. Чекаємо на вільне місце…" };
-        return new Cycle { Retry = true, Message = "Зв’язок перервано. Повторюємо підключення…" };
+            return new Cycle { Message = UiLang.T("Годинник зайнятий. Чекаємо на вільне місце…") };
+        return new Cycle { Retry = true, Message = UiLang.T("Зв’язок перервано. Повторюємо підключення…") };
     }
 
     internal static int Backoff(int failures)
@@ -471,7 +475,7 @@ internal sealed class Live : Form
                 if (sharing) return HttpFailure(0);
                 if (expected == null)
                 {
-                    if (info != null) return new Cycle { Fatal=true, Message="Перевірте адресу та версію MiniCast." };
+                    if (info != null) return new Cycle { Fatal=true, Message=UiLang.T("Перевірте адресу та версію MiniCast.") };
                     return HttpFailure(0);
                 }
                 bool found = false;
@@ -499,7 +503,7 @@ internal sealed class Live : Form
             string key = open ? "00000000" : paired == null ? code : direct ? paired.pin : paired.lanPin;
             if (!open && !Valid(key)) return new Cycle {
                 NeedPin = true, Host = target.Host, Unit = LocalPair.Unit(info),
-                Message = "Попередня прошивка. Введіть PIN з екрана годинника."
+                Message = UiLang.T("Попередня прошивка. Введіть PIN з екрана годинника.")
             };
             var result = Transmit(delegate (string path, byte[] body, string id)
             {
@@ -519,7 +523,7 @@ internal sealed class Live : Form
             {
                 var failure = HttpFailure(reply == null ? 0 : (int)reply.StatusCode);
                 if (open && failure.Fatal)
-                    failure.Message = "Доступ до дисплея відхилено. Перевірте адресу та мережу.";
+                    failure.Message = UiLang.T("Доступ до дисплея відхилено. Перевірте адресу та мережу.");
                 else if (failure.Fatal) failure.NeedPin = true;
                 return failure;
             }
@@ -595,11 +599,38 @@ internal sealed class Live : Form
     void OpenEditor()
     {
         StopCast();
-        using (var dialog=new DeskEditor(book, Sample, delegate(DeskBook edited) {
-            edited.Save(designPath);
-            book=edited;
-            DrawReadings();
-        }, delegate { return clockSelection; })) dialog.ShowDialog(panel==null ? (Form)this : panel);
+        localEditOpen=true;
+        try {
+            using (var dialog=new DeskEditor(book, readMetrics, delegate(DeskBook edited) {
+                edited.Save(designPath);
+                book=edited;
+                DrawReadings();
+            }, delegate { return clockSelection; })) dialog.ShowDialog(panel==null ? (Form)this : panel);
+        }
+        finally { localEditOpen=false; }
+    }
+
+    void ApplyLanguage()
+    {
+        if(closing)return;
+        sourceMenu.Close();
+        UiLang.UpdateLabels(this);
+        UiLang.SelectorLabel(language,false);
+        if(profile==null)pcName.Text=UiLang.T("Профіль недоступний");
+        SetSelection(pcLayouts,clockSelection);
+        if(cast.Active){
+            normalTitle=UiLang.T("MiniCast Live 0.10.0   •   Показники ПК");
+            Text="● "+cast.Caption+"   •   MiniCast Live";
+            thermals.Text=UiLang.T("●  Показ на годиннику   ·   ")+cast.Caption;
+        }else DrawReadings();
+        if(failures>0){
+            targetLabel.Text=UiLang.T("Кроки підключення  ·  ")+host;
+            Status(UiLang.T("Годинник недоступний. Повторю через ")+(timer.Interval/1000)+UiLang.T(" с."),Muted);
+        }else{
+            targetLabel.Text=(pcLayouts?UiLang.T("Панель ПК й годинника"):faces?UiLang.T("Циферблати й погода"):UiLang.T("Панель годинника"))+"  ·  "+host;
+            if(state.Text.StartsWith("Передавання активне",StringComparison.Ordinal)||state.Text.StartsWith("Streaming  •",StringComparison.Ordinal))
+                Status(UiLang.T("Перевіряємо зв’язок із MiniCast…"),Muted);
+        }
     }
 
     void OfferSetup()
@@ -618,7 +649,8 @@ internal sealed class Live : Form
         string selected=address.Text.Trim();
         bool known=unit!=null && publicClock && failures==0 && selected==host;
         panel=new ClockPanel(new ClockApi(),selected,unit,known,1,profile==null?null:profile.Id,
-            AttachClock,DetachClock,delegate{return book;},Sample,OpenEditor);
+            AttachClock,DetachClock,delegate{return book;},readMetrics,OpenEditor);
+        panel.LanguageChanged=ApplyLanguage;
         try {panel.ShowDialog(this);}
         finally {panel.Dispose();panel=null;}
     }
@@ -629,12 +661,12 @@ internal sealed class Live : Form
         EndSession();
         ResetSources();
         toggle.Enabled=!busy;
-        toggle.Text="Під’єднати";
+        toggle.Text=UiLang.T("Під’єднати");
         needPin=publicClock=false;
         pin=null;
         entry.Clear();
         ShowSettings(true);
-        Status("Підключіть годинник у розділі «Підключення».",Muted);
+        Status(UiLang.T("Підключіть годинник у розділі «Підключення»."),Muted);
     }
 
     void AttachClock(ClockApi.Target target)
@@ -658,6 +690,7 @@ internal sealed class Live : Form
         if(cast.Active) { StopCast(); return; }
         if(!playing || closing || session==null || !castButton.Enabled || String.IsNullOrEmpty(unit)) return;
         string approvedHost=host, approvedUnit=unit;
+        CloseMobile();
         try
         {
             if(!cast.Choose(this,approvedHost)) return;
@@ -669,15 +702,16 @@ internal sealed class Live : Form
             }
             castHost=approvedHost; castUnit=approvedUnit;
             castCancel=CancellationTokenSource.CreateLinkedTokenSource(session.Token);
+            pace.Reset(Environment.TickCount);
             normalTitle=Text;
             Text="● "+cast.Caption+"   •   MiniCast Live";
-            castButton.Text="Зупинити показ";
+            castButton.Text=UiLang.T("Зупинити показ");
             castButton.BackColor=Color.FromArgb(171,50,47);
             castButton.ForeColor=Color.White;
             timer.Interval=cast.Interval;
             if(!busy) Tick(null,EventArgs.Empty);
         }
-        catch(Exception) { StopCast(); Status("Не вдалося розпочати показ. Спробуйте ще раз.",Muted); }
+        catch(Exception) { StopCast(); Status(UiLang.T("Не вдалося розпочати показ. Спробуйте ще раз."),Muted); }
     }
 
     void StopCast()
@@ -691,10 +725,12 @@ internal sealed class Live : Form
         castHost=castUnit=null;
         if(closing) return;
         Text=normalTitle;
-        castButton.Text="Екран і фото";
+        castButton.Text=UiLang.T("Екран і фото");
         castButton.BackColor=Color.FromArgb(218,230,229);
         castButton.ForeColor=Ink;
         timer.Interval=1000;
+        if(playing && session!=null)timer.Start();
+        SetSelection(pcLayouts,clockSelection);
         DrawReadings();
     }
 
@@ -707,14 +743,14 @@ internal sealed class Live : Form
             {
                 ShowImage(frame);
                 lastDraw=Environment.TickCount;
-                thermals.Text="●  Показ на годиннику   ·   "+cast.Caption;
+                thermals.Text=UiLang.T("●  Показ на годиннику   ·   ")+cast.Caption;
                 return true;
             }
             StopCast();
-            Status(cast.Error ?? "Показ зупинено. Годинник змінився.",Muted);
+            Status(cast.Error ?? UiLang.T("Показ зупинено. Годинник змінився."),Muted);
             return true;
         }
-        var values=Sample();
+        var values=readMetrics();
         ShowImage(DashboardArt.Render(book.ForDisplay(values["fps"]!=null,clockSelection), values, DateTime.Now));
         lastDraw=Environment.TickCount;
         thermals.Text = "CPU " + Temp(values, "cpuTemp") + "°C    GPU " + Temp(values, "gpuTemp") +
@@ -728,6 +764,9 @@ internal sealed class Live : Form
         if (busy || !playing || closing || session == null) return;
         busy = true;
         bool sharing=cast.Active;
+        bool moving=cast.Moving;
+        int started=Environment.TickCount;
+        if(moving) timer.Stop();
         var token = sharing ? castCancel.Token : session.Token;
         try
         {
@@ -746,6 +785,7 @@ internal sealed class Live : Form
             if(!cycle.Sent || cycle.Host!=previous || cycle.Unit!=expected) StopCast();
             castButton.Enabled=cycle.Sent && !String.IsNullOrEmpty(cycle.Unit);
             if (cycle.Sent) confirmed++;
+            if(moving && cycle.Sent && cast.Moving)pace.Confirm(Environment.TickCount);
             if (cycle.NeedPin)
             {
                 string expectedClock = cycle.Unit ?? unit;
@@ -766,8 +806,8 @@ internal sealed class Live : Form
                 timer.Stop();
                 timer.Interval = Backoff(failures);
                 timer.Start();
-                targetLabel.Text = "Кроки підключення  ·  " + host;
-                Status("Годинник недоступний. Повторю через " + (timer.Interval / 1000) + " с.", Muted);
+                targetLabel.Text = UiLang.T("Кроки підключення  ·  ") + host;
+                Status(UiLang.T("Годинник недоступний. Повторю через ") + (timer.Interval / 1000) + UiLang.T(" с."), Muted);
                 OfferSetup();
                 return;
             }
@@ -787,28 +827,35 @@ internal sealed class Live : Form
             // The next tick uses this selection without another request or a disk write.
             SetSelection(cycle.PcLayouts,cycle.Selection);
             if (publicClock) { needPin = false; pin = null; entry.Clear(); }
-            targetLabel.Text = (pcLayouts ? "Панель ПК й годинника" : faces ? "Циферблати й погода" : "Панель годинника") + "  ·  " + host;
+            targetLabel.Text = (pcLayouts ? UiLang.T("Панель ПК й годинника") : faces ? UiLang.T("Циферблати й погода") : UiLang.T("Панель годинника")) + "  ·  " + host;
             if(panel!=null && pcLayouts)panel.ConnectedInBackground(host,unit);
             else if(host==AccessPoint && pcLayouts)OfferSetup();
             else offered=true;
             takeOver.Enabled = sources.Enabled = multi;
             bool waiting = multi && (cycle.Status.allowed != true || cycle.Status.mode == "pause");
-            timer.Interval = waiting ? 2200 : cast.Interval;
+            if(!moving || !cast.Moving)timer.Interval = waiting ? 2200 : cast.Interval;
             if (waiting)
-                Status(cycle.Status.mode == "pause" ? "Трансляцію призупинено. Для повернення відкрийте «Джерела»." :
-                    "Цей ПК готовий. Виберіть його для показу.", Muted);
-            else if (!readings) Status("Лічильники ПК недоступні. Повторюємо зчитування…", Color.FromArgb(154, 52, 28));
-            else if (!multi) Status("Передавання активне  •  MiniCast " + LegacyVersion, Green);
-            else Status("Передавання активне  •  " + (cycle.Status.mode == "auto" ? "Автовибір" : "Ручний вибір"), Green);
+                Status(cycle.Status.mode == "pause" ? UiLang.T("Трансляцію призупинено. Для повернення відкрийте «Джерела».") :
+                    UiLang.T("Цей ПК готовий. Виберіть його для показу."), Muted);
+            else if (!readings) Status(UiLang.T("Лічильники ПК недоступні. Повторюємо зчитування…"), Color.FromArgb(154, 52, 28));
+            else if (!multi) Status(UiLang.T("Передавання активне  •  MiniCast ") + LegacyVersion, Green);
+            else Status(UiLang.T("Передавання активне  •  ") + (cycle.Status.mode == "auto" ? UiLang.T("Автовибір") : UiLang.T("Ручний вибір")), Green);
             if (cycle.List != null && panel==null) ShowSources(cycle.List);
         }
-        catch (Exception) { if (!closing && playing && !token.IsCancellationRequested) Fail("Не вдалося підготувати кадр. Спробуйте ще раз."); }
+        catch (Exception) { if (!closing && playing && !token.IsCancellationRequested) Fail(UiLang.T("Не вдалося підготувати кадр. Спробуйте ще раз.")); }
         finally
         {
             busy = false;
             if (!closing)
             {
                 toggle.Enabled = true;
+                if(moving && playing && !token.IsCancellationRequested && cast.Moving)
+                {
+                    // A one-shot timer avoids replaying missed intervals when the
+                    // receiver is slower than the requested capture rate.
+                    timer.Interval=CastPace.NextDelay(cast.Interval,started,Environment.TickCount);
+                    timer.Start();
+                }
                 if (pendingStart) {pendingStart=false;StartOrPause(null,EventArgs.Empty);}
                 if (playing && command != null) Tick(null, EventArgs.Empty);
             }
@@ -821,7 +868,7 @@ internal sealed class Live : Form
         StopCast();
         castButton.Enabled=false;
         command = action;
-        Status(action == "sources" ? "Завантажуємо список джерел…" : "Перемикаємо джерело…", Muted);
+        Status(action == "sources" ? UiLang.T("Завантажуємо список джерел…") : UiLang.T("Перемикаємо джерело…"), Muted);
         if (!busy) Tick(null, EventArgs.Empty);
     }
 
@@ -841,15 +888,15 @@ internal sealed class Live : Form
             sourceMenu.Items.RemoveAt(0);
             old.Dispose();
         }
-        AddChoice("Автоматичний вибір", "auto", list.mode == "auto");
-        AddChoice(faces ? "Автономний циферблат" : "Пауза для всіх джерел", "pause", list.mode == "pause");
+        AddChoice(UiLang.T("Автоматичний вибір"), "auto", list.mode == "auto");
+        AddChoice(faces ? UiLang.T("Автономний циферблат") : UiLang.T("Пауза для всіх джерел"), "pause", list.mode == "pause");
         sourceMenu.Items.Add(new ToolStripSeparator());
         var seen = new HashSet<string>();
         foreach (var source in list.sources)
         {
             if (source == null || !ValidId(source.id) || !ValidName(source.name) || !seen.Add(source.id)) continue;
-            string type = source.id == profile.Id ? "цей ПК" : source.kind == "pc" ? "ПК" :
-                source.kind == "web" ? "браузер" : source.kind == "phone" || source.kind == "android" ? "телефон" : "пристрій";
+            string type = source.id == profile.Id ? UiLang.T("цей ПК") : source.kind == "pc" ? UiLang.T("ПК") :
+                source.kind == "web" ? UiLang.T("браузер") : source.kind == "phone" || source.kind == "android" ? UiLang.T("телефон") : UiLang.T("пристрій");
             string label = source.name + "  ·  " + type;
             foreach (var other in list.sources)
                 if (other != null && other.id != source.id && other.kind == source.kind && other.name == source.name)
@@ -857,10 +904,10 @@ internal sealed class Live : Form
                     label += "  ·  " + source.id.Substring(12);
                     break;
                 }
-            if (source.id == list.active && list.mode == "auto") label += "  •  на екрані";
+            if (source.id == list.active && list.mode == "auto") label += UiLang.T("  •  на екрані");
             AddChoice(label, source.id, source.id == list.active && list.mode == "manual");
         }
-        if (seen.Count == 0) sourceMenu.Items.Add(new ToolStripMenuItem("Немає доступних джерел") { Enabled = false });
+        if (seen.Count == 0) sourceMenu.Items.Add(new ToolStripMenuItem(UiLang.T("Немає доступних джерел")) { Enabled = false });
         sourceMenu.Show(sources, new Point(sources.Width, 0), ToolStripDropDownDirection.AboveLeft);
     }
 
@@ -869,8 +916,8 @@ internal sealed class Live : Form
         if (profile == null) return;
         if (!ValidName(pcName.Text))
         {
-            MessageBox.Show(this, "Уведіть назву без керувальних символів, до 48 байтів UTF-8 (зазвичай до 24 українських літер).",
-                "Назва ПК", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, UiLang.T("Уведіть назву без керувальних символів, до 48 байтів UTF-8 (зазвичай до 24 українських літер)."),
+                UiLang.T("Назва ПК"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
         try
@@ -878,12 +925,12 @@ internal sealed class Live : Form
             profile.Rename(pcName.Text.Trim());
             pcName.Text = profile.Name;
             saveName.Enabled = false;
-            Status("Назву збережено на цьому ПК.", Green);
+            Status(UiLang.T("Назву збережено на цьому ПК."), Green);
         }
         catch (Exception)
         {
-            MessageBox.Show(this, "Не вдалося зберегти назву ПК. Перевірте доступ до LocalAppData.",
-                "Назва ПК", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, UiLang.T("Не вдалося зберегти назву ПК. Перевірте доступ до LocalAppData."),
+                UiLang.T("Назва ПК"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
@@ -891,10 +938,17 @@ internal sealed class Live : Form
     {
         pcLayouts=supported;
         clockSelection=supported ? selection : DeskSelection.Local;
+        if(cast.Moving){
+            count.ForeColor=Green;
+            count.Text=(pace.Actual.HasValue ? pace.Actual.Value.ToString("0.0") : "…")+
+                UiLang.Text(" кадр/с отримано   ·   ціль "," fps received   ·   target ")+
+                Math.Round(1000.0/cast.Interval).ToString("0");
+            return;
+        }
         count.ForeColor=clockSelection.Controlled ? Green : Muted;
         count.Text=clockSelection.Controlled
-            ? "Керує годинник   •   Кадрів "+confirmed.ToString("N0")
-            : "Підтверджено кадрів   "+confirmed.ToString("N0");
+            ? UiLang.T("Керує годинник   •   Кадрів ")+confirmed.ToString("N0")
+            : UiLang.T("Підтверджено кадрів   ")+confirmed.ToString("N0");
     }
 
     void ResetSources()
@@ -927,7 +981,7 @@ internal sealed class Live : Form
         entry.Visible = caption.Visible = visible && needPin;
         thermals.Visible = targetLabel.Visible = !visible;
         if (!visible)
-            targetLabel.Text = (host == AccessPoint ? "Прямий Wi-Fi" : "Локальна мережа") + "   •   " + host;
+            targetLabel.Text = (host == AccessPoint ? UiLang.T("Прямий Wi-Fi") : UiLang.T("Локальна мережа")) + "   •   " + host;
     }
 
     void Fail(string text)
@@ -941,7 +995,7 @@ internal sealed class Live : Form
         pin = null;
         entry.Text = "";
         ShowSettings(true);
-        toggle.Text = "Під’єднати";
+        toggle.Text = UiLang.T("Під’єднати");
         Status(text, Color.FromArgb(154, 52, 28));
     }
 
@@ -952,21 +1006,21 @@ internal sealed class Live : Form
             EndSession();
             ResetSources();
             toggle.Enabled = !busy;
-            toggle.Text = "Продовжити";
-            Status("Передавання з цього ПК призупинено.", Muted);
+            toggle.Text = UiLang.T("Продовжити");
+            Status(UiLang.T("Передавання з цього ПК призупинено."), Muted);
             return;
         }
         if (busy) return;
         string destination = address.Text.Trim();
         if (!PrivateAddress(destination))
         {
-            Status("Введіть приватну IPv4-адресу з екрана годинника.", Muted);
+            Status(UiLang.T("Введіть приватну IPv4-адресу з екрана годинника."), Muted);
             address.Focus();
             return;
         }
         if (needPin && pin == null)
         {
-            if (!Valid(entry.Text)) { Status("Введіть 8 цифр PIN з екрана MiniCast.", Muted); entry.Focus(); return; }
+            if (!Valid(entry.Text)) { Status(UiLang.T("Введіть 8 цифр PIN з екрана MiniCast."), Muted); entry.Focus(); return; }
             pin = entry.Text;
             entry.Clear();
             entry.ClearUndo();
@@ -974,15 +1028,15 @@ internal sealed class Live : Form
         if (host != destination)
         {
             confirmed = 0;
-            count.Text = "Підтверджено кадрів   0";
+            count.Text = UiLang.T("Підтверджено кадрів   0");
         }
         host = destination;
         failures = 0;
         session = new CancellationTokenSource();
         ShowSettings(false);
         playing = true;
-        toggle.Text = "Пауза";
-        Status("Перевіряємо зв’язок із MiniCast…", Muted);
+        toggle.Text = UiLang.T("Пауза");
+        Status(UiLang.T("Перевіряємо зв’язок із MiniCast…"), Muted);
         timer.Interval = 1000;
         timer.Start();
         Tick(null, EventArgs.Empty);
@@ -996,14 +1050,20 @@ internal sealed class Live : Form
     }
 
     Live(string code, string destination, bool paired)
+        :this(code,destination,paired,Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Environment.MachineName,Sample)
+    {}
+
+    internal Live(string code,string destination,bool paired,string root,string machineName,
+                  Func<Dictionary<string,object>> metrics)
     {
+        readMetrics=metrics;
         try
         {
-            string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             if (!String.IsNullOrEmpty(root))
             {
                 designPath = Path.Combine(root, "MiniCast", "pc-designs-v2.json");
-                profile = Profile.Open(Path.Combine(root, "MiniCast"), Environment.MachineName);
+                profile = Profile.Open(Path.Combine(root, "MiniCast"), machineName);
             }
         }
         catch (Exception) { profile = null; }
@@ -1014,7 +1074,7 @@ internal sealed class Live : Form
         if (automatic) unit = ownClock.ap;
         pin = code;
         host = destination;
-        Text = "MiniCast Live 0.9   •   Показники ПК";
+        Text = UiLang.T("MiniCast Live 0.10.0   •   Показники ПК");
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Segoe UI", 10);
         ForeColor = Ink;
@@ -1028,21 +1088,28 @@ internal sealed class Live : Form
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
         var title = new Label { Font = new Font("Segoe UI", 15, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft };
-        Place(title, "MiniCast", 16, 5, 145, 34);
+        Place(title, "MiniCast", 16, 5, 103, 34);
+        language.FlatStyle=FlatStyle.Flat;
+        language.FlatAppearance.BorderSize=0;
+        language.Font=new Font("Segoe UI",9,FontStyle.Bold);
+        language.BackColor=Color.FromArgb(218,230,229);
+        language.Cursor=Cursors.Hand;
+        Place(language,"",120,6,61,33);
+        UiLang.Selector(language,ApplyLanguage,false);
         edit.FlatStyle = FlatStyle.Flat;
         edit.FlatAppearance.BorderSize = 0;
         edit.BackColor = Color.FromArgb(211,238,228);
         edit.ForeColor = Green;
         edit.Font = new Font("Segoe UI", 10, FontStyle.Bold);
         edit.Cursor = preview.Cursor = Cursors.Hand;
-        Place(edit, "Дизайн екрана", 189, 6, 163, 33);
+        Place(edit, UiLang.T("Дизайн екрана"), 189, 6, 163, 33);
         edit.Click += delegate { OpenEditor(); };
         preview.Click += delegate { OpenEditor(); };
         preview.SizeMode = PictureBoxSizeMode.Zoom;
         Place(preview, "", 64, 46, 240, 240);
         count.TextAlign = state.TextAlign = ContentAlignment.MiddleCenter;
         count.ForeColor = Muted;
-        Place(count, "Підтверджено кадрів   0", 5, 288, 358, 24);
+        Place(count, UiLang.T("Підтверджено кадрів   0"), 5, 288, 358, 24);
         Place(state, "", 12, 310, 344, 42);
         thermals.TextAlign = ContentAlignment.MiddleCenter;
         thermals.Font = new Font("Segoe UI", 10, FontStyle.Bold);
@@ -1052,22 +1119,23 @@ internal sealed class Live : Form
         targetLabel.LinkClicked += delegate {OpenClock();};
         Place(targetLabel, "", 4, 386, 360, 26);
         caption.TextAlign = addressCaption.TextAlign = ContentAlignment.MiddleRight;
-        Place(addressCaption, "IP годинника", 16, 354, 114, 25);
+        Place(addressCaption, UiLang.T("IP годинника"), 16, 354, 114, 25);
         address.TextAlign = HorizontalAlignment.Center;
         Place(address, destination, 143, 354, 209, 27);
-        Place(caption, "PIN годинника", 16, 386, 114, 25);
+        Place(caption, UiLang.T("PIN годинника"), 16, 386, 114, 25);
         entry.UseSystemPasswordChar = true;
         entry.TextAlign = HorizontalAlignment.Center;
         entry.MaxLength = 8;
         Place(entry, "", 143, 386, 209, 27);
         var nameCaption = new Label { TextAlign = ContentAlignment.MiddleLeft };
-        Place(nameCaption, "Назва ПК", 16, 421, 76, 26);
+        Place(nameCaption, UiLang.T("Назва ПК"), 16, 421, 76, 26);
         pcName.MaxLength = 48;
         pcName.Enabled = profile != null;
-        Place(pcName, profile == null ? "Профіль недоступний" : profile.Name, 94, 422, 163, 26);
+        Place(pcName, profile == null ? UiLang.T("Профіль недоступний") : profile.Name, 94, 422, 163, 26);
         var exit = new Button();
         var clockButton = new Button();
-        foreach (var b in new[] { toggle, exit, saveName, takeOver, sources, castButton, clockButton })
+        var mobile = new Button();
+        foreach (var b in new[] { toggle, exit, saveName, takeOver, sources, castButton, clockButton, mobile })
         {
             b.FlatStyle = FlatStyle.Flat;
             b.FlatAppearance.BorderSize = 0;
@@ -1075,13 +1143,15 @@ internal sealed class Live : Form
             b.ForeColor = b == toggle ? Color.White : Ink;
             b.Cursor = Cursors.Hand;
         }
-        Place(saveName, "Зберегти", 264, 419, 88, 31);
-        Place(takeOver, "Показувати з цього ПК", 16, 461, 214, 38);
-        Place(sources, "Джерела ▾", 238, 461, 114, 38);
-        Place(toggle, "Під’єднати", 16, 507, 214, 40);
-        Place(exit, "Вийти", 238, 507, 114, 40);
-        Place(castButton,"Екран і фото",214,551,138,37);
-        Place(clockButton,"Панель годинника",16,551,190,37);
+        Place(saveName, UiLang.T("Зберегти"), 264, 419, 88, 31);
+        Place(takeOver, UiLang.T("Показувати з цього ПК"), 16, 461, 214, 38);
+        Place(sources, UiLang.T("Джерела ▾"), 238, 461, 114, 38);
+        Place(toggle, UiLang.T("Під’єднати"), 16, 507, 214, 40);
+        Place(exit, UiLang.T("Вийти"), 238, 507, 114, 40);
+        Place(clockButton,UiLang.T("Панель годинника"),16,551,139,37);
+        Place(castButton,UiLang.T("Екран і фото"),160,551,116,37);
+        Place(mobile,"Android",281,551,71,37);
+        mobile.Click+=delegate { StopCast(); OpenMobile(); };
         clockButton.BackColor=Ink;
         clockButton.ForeColor=Color.White;
         clockButton.Click+=delegate { OpenClock(); };
@@ -1098,7 +1168,7 @@ internal sealed class Live : Form
         sources.Click += delegate { Queue("sources"); };
         if(ownClock!=null){
             var showPair=new LinkLabel {TextAlign=ContentAlignment.MiddleCenter,LinkColor=Green};
-            Place(showPair,"Показати дані підключення Wi-Fi",14,594,340,32);
+            Place(showPair,UiLang.T("Показати дані підключення Wi-Fi"),14,594,340,32);
             showPair.LinkClicked += delegate {
                 StopCast();
                 LocalPair.ShowPair(this, ownClock, unit == ownClock.ap ? host : null, publicClock);
@@ -1134,9 +1204,9 @@ internal sealed class Live : Form
             if (automatic || pin != null) StartOrPause(null, EventArgs.Empty);
             else
             {
-                if (host.Length == 0) Status("Введіть IP-адресу годинника.", Muted);
-                else if (!countersReady) Status("Лічильники ПК недоступні. Повторимо після підключення.", Muted);
-                else Status("Введіть IP-адресу годинника.", Muted);
+                if (host.Length == 0) Status(UiLang.T("Введіть IP-адресу годинника."), Muted);
+                else if (!countersReady) Status(UiLang.T("Лічильники ПК недоступні. Повторимо після підключення."), Muted);
+                else Status(UiLang.T("Введіть IP-адресу годинника."), Muted);
                 address.Focus();
                 address.SelectAll();
                 OfferSetup();
@@ -1146,6 +1216,7 @@ internal sealed class Live : Form
         {
             // Stop heartbeats. The receiver expires this source after 15 seconds.
             closing = true;
+            CloseMobile();
             localRefresh.Dispose();
             EndSession();
             cast.Dispose();

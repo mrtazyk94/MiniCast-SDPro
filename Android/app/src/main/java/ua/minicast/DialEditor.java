@@ -29,54 +29,54 @@ final class DialEditor {
         this.ui=ui;
         LinearLayout c=ui.card(page,null);
         c.setBackground(ui.shape(PanelBase.DARK,20,0));
-        TextView title=ui.text("Ескіз циферблата",16,Color.WHITE,true);
+        TextView title=ui.text(Lang.text("Ескіз циферблата", "Clock face preview"),16,Color.WHITE,true);
         title.setGravity(android.view.Gravity.CENTER);
         ui.add(c,title,0);
         preview=new Preview();
-        preview.setContentDescription("Ескіз вибраного дизайну");
+        preview.setContentDescription(Lang.text("Ескіз вибраного дизайну", "Preview of the selected design"));
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(PanelBase.FULL,ui.dp(194));
         p.topMargin=ui.dp(12);
         c.addView(preview,p);
         summary=ui.text("",14,0xffcaeee4,false);
         summary.setGravity(android.view.Gravity.CENTER);
         ui.add(c,summary,12);
-        c=ui.card(page,"Оформлення");
-        face=ui.spinner(c,"Циферблат",FACES);
-        palette=ui.spinner(c,"Палітра",PALETTES);
-        seconds=ui.check(c,"Показувати секунди",true);
-        rotation=ui.spinner(c,"Зміна дизайну",new String[]{"Без зміни","Кожні 10 с","Кожні 15 с","Кожні 30 с","Щохвилини","Кожні 5 хв"});
+        c=ui.card(page,Lang.text("Оформлення", "Appearance"));
+        face=ui.spinner(c,Lang.text("Циферблат", "Clock face"),Lang.english()?FACES_EN:FACES);
+        palette=ui.spinner(c,Lang.text("Палітра", "Palette"),Lang.english()?PALETTES_EN:PALETTES);
+        seconds=ui.check(c,Lang.text("Показувати секунди", "Show seconds"),true);
+        rotation=ui.spinner(c,Lang.text("Зміна дизайну", "Rotate clock faces"),new String[]{Lang.text("Без зміни", "Off"),Lang.text("Кожні 10 с", "Every 10 seconds"),Lang.text("Кожні 15 с", "Every 15 seconds"),Lang.text("Кожні 30 с", "Every 30 seconds"),Lang.text("Щохвилини", "Every minute"),Lang.text("Кожні 5 хв", "Every 5 minutes")});
         brightness=new SeekBar(ui);
         brightness.setMin(5);brightness.setMax(100);
         brightness.setSaveEnabled(false);
         brightness.setMinimumHeight(ui.dp(44));
-        light=ui.caption(c,"Яскравість",brightness);
-        ui.button(c,"Застосувати тільки яскравість","brightness",false);
-        ui.hint(c,"Тимчасова яскравість діє до перезапуску. Щоб зберегти її, збережіть циферблат.");
-        c=ui.card(page,"Погода й час");
-        weather=ui.check(c,"Прогноз і схід сонця",true);
+        light=ui.caption(c,Lang.text("Яскравість", "Brightness"),brightness);
+        ui.button(c,Lang.text("Застосувати тільки яскравість", "Apply brightness only"),"brightness",false);
+        ui.hint(c,Lang.text("Тимчасова яскравість діє до перезапуску. Щоб зберегти її, збережіть циферблат.", "Temporary brightness lasts until restart. Save the clock face to keep it."));
+        c=ui.card(page,Lang.text("Погода й час", "Weather and time"));
+        weather=ui.check(c,Lang.text("Прогноз і схід сонця", "Forecast and sunrise"),true);
         location=ui.stack();
         ui.add(c,location,0);
-        city=ui.spinner(location,"Місто",CITIES);
+        city=ui.spinner(location,Lang.text("Місто", "City"),Lang.english()?CITIES_EN:CITIES);
         custom=ui.stack();
         ui.add(location,custom,0);
         int type=InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL|InputType.TYPE_NUMBER_FLAG_SIGNED;
-        latitude=ui.input(custom,"Широта  ·  від −90 до 90",type);
-        longitude=ui.input(custom,"Довгота  ·  від −180 до 180",type);
+        latitude=ui.input(custom,Lang.text("Широта  ·  від −90 до 90", "Latitude  ·  −90 to 90"),type);
+        longitude=ui.input(custom,Lang.text("Довгота  ·  від −180 до 180", "Longitude  ·  −180 to 180"),type);
         for(EditText field:new EditText[]{latitude,longitude}){
             field.setKeyListener(DigitsKeyListener.getInstance("0123456789-+.,"));
             field.setRawInputType(type);
         }
-        ui.hint(location,"Годинник запитує прогноз для вибраних координат в Open-Meteo приблизно кожні 20 хвилин без трансляції.");
-        ui.hint(c,"Часовий пояс годинника — Київ. Нові дані з мережі мають пріоритет над часом телефона.");
-        c=ui.card(page,"Показ на дисплеї");
-        ui.hint(c,"Збереження призупиняє потік і вмикає цей циферблат. Для повернення до ПК відкрийте «Джерела».");
-        ui.button(c,"Зберегти й показати","style",true);
-        ui.button(c,"Скасувати зміни","reset",false);
-        ui.button(c,"Показати збережений циферблат","clock",false);
-        ui.button(c,"Звірити час із телефоном","time",false);
-        ui.button(c,"Отримати погоду через телефон","askWeather",false);
-        ui.hint(c,"Для погоди через телефон спочатку збережіть місто. Цей запит використовує інтернет телефона.");
-        ui.button(c,"Оновити дані з годинника","dial",false);
+        ui.hint(location,Lang.text("Годинник запитує прогноз для вибраних координат в Open-Meteo приблизно кожні 20 хвилин без трансляції.", "When idle, the clock requests a forecast from Open-Meteo for the selected coordinates about every 20 minutes."));
+        ui.hint(c,Lang.text("Часовий пояс годинника — Київ. Нові дані з мережі мають пріоритет над часом телефона.", "The clock uses Kyiv time. Fresh network time takes precedence over your phone’s time."));
+        c=ui.card(page,Lang.text("Показ на дисплеї", "Clock display"));
+        ui.hint(c,Lang.text("Збереження призупиняє потік і вмикає цей циферблат. Для повернення до ПК відкрийте «Джерела».", "Saving pauses streaming and shows this clock face. Open Sources to switch back to the PC."));
+        ui.button(c,Lang.text("Зберегти й показати", "Save and show"),"style",true);
+        ui.button(c,Lang.text("Скасувати зміни", "Discard changes"),"reset",false);
+        ui.button(c,Lang.text("Показати збережений циферблат", "Show saved clock face"),"clock",false);
+        ui.button(c,Lang.text("Звірити час із телефоном", "Sync time with phone"),"time",false);
+        ui.button(c,Lang.text("Отримати погоду через телефон", "Get weather via phone"),"askWeather",false);
+        ui.hint(c,Lang.text("Для погоди через телефон спочатку збережіть місто. Цей запит використовує інтернет телефона.", "Save the city first. This request uses your phone’s internet connection."));
+        ui.button(c,Lang.text("Оновити дані з годинника", "Refresh data from clock"),"dial",false);
 
         final AdapterView.OnItemSelectedListener changed=new AdapterView.OnItemSelectedListener(){
             @Override public void onItemSelected(AdapterView<?> parent, View v,int pos,long id){reflect();}
@@ -108,11 +108,11 @@ final class DialEditor {
         PanelPolicy.style(d.getInt("face"),d.getInt("palette"),d.getBoolean("seconds"),d.getInt("rotation"),
                 d.getInt("brightness"),d.getBoolean("enabled"),y,x);
         saved=d;lat=y;lon=x;stamp=SystemClock.elapsedRealtime();
-        String sync="ntp".equals(d.optString("sync"))?"час із мережі":d.optLong("time")>0?"час із телефона":"час не звірено";
-        String wx=!d.getBoolean("enabled")?"Погоду вимкнено":
-                d.optBoolean("weather")?(d.optBoolean("stale")?"Застарілі дані · ":"")+d.optInt("temp")+" °C  ·  "+d.optInt("age")/60+" хв тому":
-                "error".equals(d.optString("status"))?"Немає зв’язку з Open-Meteo":"Очікуємо прогноз";
-        summary.setText("Київ  ·  "+sync+"\n"+wx);
+        String sync="ntp".equals(d.optString("sync"))?Lang.text("час із мережі", "network time"):d.optLong("time")>0?Lang.text("час із телефона", "phone time"):Lang.text("час не звірено", "time not synced");
+        String wx=!d.getBoolean("enabled")?Lang.text("Погоду вимкнено", "Weather off"):
+                d.optBoolean("weather")?(d.optBoolean("stale")?Lang.text("Застарілі дані · ", "Out of date · "):"")+d.optInt("temp")+" °C  ·  "+d.optInt("age")/60+Lang.text(" хв тому", " min ago"):
+                "error".equals(d.optString("status"))?Lang.text("Немає зв’язку з Open-Meteo", "Cannot reach Open-Meteo"):Lang.text("Очікуємо прогноз", "Waiting for forecast");
+        summary.setText(Lang.text("Київ  ·  ", "Kyiv  ·  ")+sync+"\n"+wx);
         if(apply)reset();else reflect();
     }
     void reset(){
@@ -129,7 +129,7 @@ final class DialEditor {
     private void reflect(){
         custom.setVisibility(city.getSelectedItemPosition()==PLACES.length?View.VISIBLE:View.GONE);
         location.setVisibility(weather.isChecked()?View.VISIBLE:View.GONE);
-        light.setText("Яскравість  ·  "+level()+" %");
+        light.setText(Lang.text("Яскравість  ·  ", "Brightness  ·  ")+level()+" %");
         preview.setAlpha(0.54f+level()*.0046f);
         preview.invalidate();
     }
@@ -202,19 +202,19 @@ final class DialEditor {
                 }
                 if(f==0)label(c,":",120,116,42,k[5]);
                 String bottom=wx&&f==0?saved.optInt("temp")+" °C":"";
-                label(c,bottom+(ss?(bottom.isEmpty()?"":"     ")+sec+" с":""),120,207,21,k[5]);
+                label(c,bottom+(ss?(bottom.isEmpty()?"":"     ")+sec+Lang.text(" с", " s"):""),120,207,21,k[5]);
             }else{
-                label(c,(f==2?"ПОГОДА":"СОНЦЕ")+"   "+time+(ss?":"+sec:""),120,28,17,k[4]);
-                if(!wx)label(c,weather.isChecked()?"НЕМАЄ ДАНИХ":"ПОГОДУ ВИМКНЕНО",120,121,17,k[3]);
+                label(c,(f==2?Lang.text("ПОГОДА", "WEATHER"):Lang.text("СОНЦЕ", "SUN"))+"   "+time+(ss?":"+sec:""),120,28,17,k[4]);
+                if(!wx)label(c,weather.isChecked()?Lang.text("НЕМАЄ ДАНИХ", "NO DATA"):Lang.text("ПОГОДУ ВИМКНЕНО", "WEATHER OFF"),120,121,17,k[3]);
                 else if(f==2){
                     label(c,saved.optInt("temp")+"°",120,94,60,k[2]);
-                    label(c,"Відчувається як "+saved.optInt("feels")+"°",120,148,16,k[3]);
-                    label(c,saved.optInt("humidity")+"%     "+saved.optInt("wind")+" км/год",120,199,19,k[4]);
+                    label(c,Lang.text("Відчувається як ", "Feels like ")+saved.optInt("feels")+"°",120,148,16,k[3]);
+                    label(c,saved.optInt("humidity")+"%     "+saved.optInt("wind")+Lang.text(" км/год", " km/h"),120,199,19,k[4]);
                 }else{
                     int a=saved.optInt("sunrise"),b=saved.optInt("sunset");
                     for(int n=0;n<=60;n++){p.setColor(k[5]);c.drawCircle(24+3.2f*n,137-67*(float)Math.sin(n*Math.PI/60),2,p);}
                     label(c,b>a?hm(a)+"            "+hm(b):"—",120,160,19,k[2]);
-                    label(c,b>a?"День   "+hm(b-a):"Немає даних",120,205,17,k[4]);
+                    label(c,b>a?Lang.text("День   ", "Daylight   ")+hm(b-a):Lang.text("Немає даних", "No data"),120,205,17,k[4]);
                 }
             }
             c.restore();

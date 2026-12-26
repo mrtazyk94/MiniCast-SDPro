@@ -11,10 +11,15 @@ final class PanelPolicy {
     static final String AP = "192.168.4.1";
     static final int[] ROTATION = {0,10,15,30,60,300};
     static final String[] FACES = {"Цифри","Стрілки","Погода","Сонце","Фліп"};
+    static final String[] FACES_EN = {"Digital","Analog","Weather","Sun","Flip"};
     static final String[] PALETTES = {"М’ята","Океан","Бурштин","Світла"};
+    static final String[] PALETTES_EN = {"Mint","Ocean","Amber","Light"};
     static final String[] CITIES = {"Хмельницький","Київ","Львів","Вінниця","Дніпро","Житомир","Запоріжжя",
             "Івано-Франківськ","Кам’янець-Подільський","Луцьк","Миколаїв","Одеса","Полтава","Рівне",
             "Тернопіль","Ужгород","Харків","Чернівці","Власні координати"};
+    static final String[] CITIES_EN = {"Khmelnytskyi","Kyiv","Lviv","Vinnytsia","Dnipro","Zhytomyr","Zaporizhzhia",
+            "Ivano-Frankivsk","Kamianets-Podilskyi","Lutsk","Mykolaiv","Odesa","Poltava","Rivne",
+            "Ternopil","Uzhhorod","Kharkiv","Chernivtsi","Custom coordinates"};
     static final int[][] PLACES = {{4942298,2698713},{5045010,3052340},{4983970,2402970},{4923310,2846820},
             {4846470,3504620},{5025470,2865870},{4783930,3513960},{4892260,2471110},{4868330,2658330},
             {5074720,2532540},{4697500,3199460},{4648250,3072330},{4958830,3455140},{5061990,2625160},

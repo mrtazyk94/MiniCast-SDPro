@@ -54,18 +54,18 @@ public final class MainActivity extends Activity {
     private static final int BG = 0xfff3f5f4, PAPER = Color.WHITE, RED = 0xffa43922;
     private static final int FULL = LinearLayout.LayoutParams.MATCH_PARENT;
     private static final int WRAP = LinearLayout.LayoutParams.WRAP_CONTENT;
-    private static final String READY = "Для першого запуску натисніть «Налаштувати годинник і Wi-Fi».";
-    private static final String LIVE = "Дозвіл на показ активний.";
-    private static final String GUIDE = "Під’єднайтеся до мережі годинника. Для тесту виберіть "
-            + "в Android Галерею або весь екран. Вікно MiniCast захищене й у трансляції буде темним.";
+    private static String ready() { return Lang.text("Для першого запуску натисніть «Налаштувати годинник і Wi-Fi».", "Tap Set up clock and Wi-Fi to get started."); }
+    private static String live() { return Lang.text("Дозвіл на показ активний.", "Screen sharing permission is active."); }
+    private static String guide() { return Lang.text("Під’єднайтеся до мережі годинника. Для тесту виберіть ", "Join the same network as the clock. To test, choose ")
+            + Lang.text("в Android Галерею або весь екран. Вікно MiniCast захищене й у трансляції буде темним.", "Gallery or your entire screen in Android. The MiniCast window is protected and appears dark when shared."); }
 
     private enum State { IDLE, SEARCHING, CHECKING, NOTIFICATIONS, CONSENT, STARTING, ACTIVE, STOPPING }
     private State state = State.IDLE;
     private EditText ip, pin, alias;
     private LinearLayout secret;
     private boolean openClock;
-    private RadioGroup framing, rates;
-    private Button action, choose, panel, search, test, home;
+    private RadioGroup framing, rates, language;
+    private Button action, choose, panel, editor, search, test, home;
     private TextView status, frameTip, guide;
     private ScrollView scroll;
     private AlertDialog clocks;
@@ -81,9 +81,9 @@ public final class MainActivity extends Activity {
             boolean active = intent.getBooleanExtra("active", false);
             if (active && state == State.STOPPING) return;
             if (MirrorService.running != active) return;
-            String message = intent.getStringExtra("message");
+            String message = active ? MirrorService.lastStatus : intent.getStringExtra("message");
             if (message == null || message.trim().isEmpty()) {
-                message = active ? LIVE : "Трансляцію зупинено.";
+                message = active ? live() : Lang.text("Трансляцію зупинено.", "Mirroring stopped.");
             }
             setState(active ? State.ACTIVE : State.IDLE, message, false);
         }
@@ -91,6 +91,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Lang.init(this);
         // Do not include the pairing screen in a recording or the recent-apps snapshot.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -104,7 +105,7 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(updates, filter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(updates, filter);
         if (MirrorService.running) setState(State.ACTIVE, MirrorService.lastStatus, false);
-        else setState(State.IDLE, READY, false);
+        else setState(State.IDLE, ready(), false);
     }
 
     @Override protected void onResume() {
@@ -112,7 +113,7 @@ public final class MainActivity extends Activity {
         if (MirrorService.running && state != State.STOPPING)
             setState(State.ACTIVE, MirrorService.lastStatus, false);
         if (!MirrorService.running && (state == State.ACTIVE || state == State.STOPPING)) {
-            setState(State.IDLE, "Трансляцію зупинено.", false);
+            setState(State.IDLE, Lang.text("Трансляцію зупинено.", "Mirroring stopped."), false);
         }
     }
 
@@ -120,7 +121,7 @@ public final class MainActivity extends Activity {
         if (state == State.CHECKING || state == State.SEARCHING) {
             checkId++;
             dismissClocks();
-            setState(State.IDLE, "Перевірку перервано. Спробуйте ще раз.", false);
+            setState(State.IDLE, Lang.text("Перевірку перервано. Спробуйте ще раз.", "Check interrupted. Try again."), false);
         }
         super.onPause();
     }
@@ -140,6 +141,11 @@ public final class MainActivity extends Activity {
         choose.setVisibility(next == State.ACTIVE && MirrorService.hasSources ? View.VISIBLE : View.GONE);
         panel.setEnabled(next == State.IDLE || next == State.ACTIVE);
         panel.setAlpha(panel.isEnabled() ? 1f : .65f);
+        editor.setEnabled(panel.isEnabled());
+        editor.setAlpha(panel.getAlpha());
+        for (int i = 0; i < language.getChildCount(); i++)
+            language.getChildAt(i).setEnabled(panel.isEnabled());
+        language.setAlpha(panel.getAlpha());
         if (!changed && action.getText().length() > 0) return;
         boolean idle = next == State.IDLE;
         boolean active = next == State.ACTIVE;
@@ -152,13 +158,13 @@ public final class MainActivity extends Activity {
         home.setVisibility(active ? View.VISIBLE : View.GONE);
         if (active) {
             guide.setText((MirrorService.hasSources
-                    ? "Якщо вибрано ПК, натисніть «Показувати з цього телефона». " : "")
-                    + "MiniCast приховує своє вікно. Для показу всього екрана перейдіть на головний екран. "
-                    + "Якщо вибрали один застосунок, відкрийте його знову, наприклад Галерею.");
+                    ? Lang.text("Якщо вибрано ПК, натисніть «Показувати з цього телефона». ", "If a PC is selected, tap Show this phone. ") : "")
+                    + Lang.text("MiniCast приховує своє вікно. Для показу всього екрана перейдіть на головний екран. ", "MiniCast hides its own window. For full-screen mirroring, go to the home screen. ")
+                    + Lang.text("Якщо вибрали один застосунок, відкрийте його знову, наприклад Галерею.", "If you chose a single app, reopen it, for example Gallery."));
             scroll.post(new Runnable() {
                 @Override public void run() { scroll.scrollTo(0, 0); }
             });
-        } else guide.setText(GUIDE);
+        } else guide.setText(guide());
         ip.setEnabled(idle);
         pin.setEnabled(idle);
         alias.setEnabled(idle);
@@ -170,10 +176,10 @@ public final class MainActivity extends Activity {
         action.setAlpha(action.isEnabled() ? 1f : .7f);
         action.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33ffffff),
                 shape(stop ? RED : GREEN, 14, 0), null));
-        action.setText(idle ? "Почати трансляцію" : stop ? "Зупинити трансляцію"
-                : next == State.SEARCHING ? "Шукаємо годинник…"
-                : next == State.CHECKING ? "Перевіряємо зв’язок…"
-                : next == State.STOPPING ? "Зупиняємо…" : "Очікуємо на дозвіл…");
+        action.setText(idle ? Lang.text("Почати трансляцію", "Start mirroring") : stop ? Lang.text("Зупинити трансляцію", "Stop mirroring")
+                : next == State.SEARCHING ? Lang.text("Шукаємо годинник…", "Looking for a clock…")
+                : next == State.CHECKING ? Lang.text("Перевіряємо зв’язок…", "Checking connection…")
+                : next == State.STOPPING ? Lang.text("Зупиняємо…", "Stopping…") : Lang.text("Очікуємо на дозвіл…", "Waiting for permission…"));
     }
 
     // Only canonical RFC 1918 IPv4 literals, never a hostname, URL or port.
@@ -238,7 +244,7 @@ public final class MainActivity extends Activity {
         if (state != State.IDLE) return;
         hideKeyboard();
         int id = ++checkId;
-        setState(State.SEARCHING, "Шукаємо MiniCast у цій мережі Wi-Fi…", false);
+        setState(State.SEARCHING, Lang.text("Шукаємо MiniCast у цій мережі Wi-Fi…", "Looking for MiniCast on this Wi-Fi network…"), false);
         new Thread(new Runnable() {
             @Override public void run() {
                 List<String> found = ClockFinder.find(getApplicationContext());
@@ -252,13 +258,13 @@ public final class MainActivity extends Activity {
     private void showClocks(int id, List<String> found) {
         if (!current(id, State.SEARCHING)) return;
         if (found.isEmpty()) {
-            setState(State.IDLE, "Немає відповіді. Введіть IP або натисніть «Налаштувати годинник і Wi-Fi».", true);
+            setState(State.IDLE, Lang.text("Немає відповіді. Введіть IP або натисніть «Налаштувати годинник і Wi-Fi».", "No response. Enter the IP address or tap Set up clock and Wi-Fi."), true);
             scroll.smoothScrollTo(0,0);
         } else if (found.size() == 1) {
             checkAddress(found.get(0), false);
         } else {
             clocks = new AlertDialog.Builder(this)
-                    .setTitle("Виберіть годинник MiniCast")
+                    .setTitle(Lang.text("Виберіть годинник MiniCast", "Choose a MiniCast clock"))
                     .setItems(found.toArray(new String[0]), new DialogInterface.OnClickListener() {
                         @Override public void onClick(DialogInterface dialog, int which) {
                             if (!current(id, State.SEARCHING)) return;
@@ -266,7 +272,7 @@ public final class MainActivity extends Activity {
                             checkAddress(found.get(which), false);
                         }
                     })
-                    .setNegativeButton("Скасувати", new DialogInterface.OnClickListener() {
+                    .setNegativeButton(Lang.text("Скасувати", "Cancel"), new DialogInterface.OnClickListener() {
                         @Override public void onClick(DialogInterface dialog, int which) { cancelSearch(id); }
                     })
                     .setOnCancelListener(new DialogInterface.OnCancelListener() {
@@ -281,7 +287,7 @@ public final class MainActivity extends Activity {
     private void cancelSearch(int id) {
         if (!current(id, State.SEARCHING)) return;
         clocks = null;
-        setState(State.IDLE, READY, false);
+        setState(State.IDLE, ready(), false);
     }
 
     private void hideKeyboard() {
@@ -293,12 +299,12 @@ public final class MainActivity extends Activity {
         final String address = ip.getText().toString().trim();
         if (!privateIp(address)) {
             ip.requestFocus();
-            setState(State.IDLE, "Введіть локальну IPv4-адресу без http:// і порту.", true);
+            setState(State.IDLE, Lang.text("Введіть локальну IPv4-адресу без http:// і порту.", "Enter a local IPv4 address without http:// or a port."), true);
             return;
         }
         if (!SourceProtocol.validName(alias.getText().toString().trim())) {
             alias.requestFocus();
-            setState(State.IDLE, "Введіть назву телефона до 48 байтів. Це до 24 українських літер.", true);
+            setState(State.IDLE, Lang.text("Введіть назву телефона до 48 байтів. Це до 24 українських літер.", "Enter a phone name of up to 48 bytes, or up to 48 English letters."), true);
             return;
         }
         hideKeyboard();
@@ -307,7 +313,7 @@ public final class MainActivity extends Activity {
 
     // Discovery only fills in a verified address. Always verify again on explicit Start.
     private void checkAddress(String address, boolean start) {
-        setState(State.CHECKING, "Перевіряємо MiniCast за адресою " + address + "…", false);
+        setState(State.CHECKING, Lang.text("Перевіряємо MiniCast за адресою ", "Checking MiniCast at ") + address + "…", false);
         final int id = ++checkId;
         new Thread(new Runnable() {
             @Override public void run() {
@@ -315,11 +321,11 @@ public final class MainActivity extends Activity {
                 int protocol = 0;
                 try {
                     protocol = identify(getApplicationContext(), address);
-                    if (protocol == 0) problem = "Перевірте IP та прошивку. Потрібен MiniCast 240 × 240.";
+                    if (protocol == 0) problem = Lang.text("Перевірте IP та прошивку. Потрібен MiniCast 240 × 240.", "Check the IP and firmware. MiniCast 240 × 240 is required.");
                 } catch (JSONException e) {
-                    problem = "За цією адресою не знайдено MiniCast. Перевірте IP та прошивку.";
+                    problem = Lang.text("За цією адресою не знайдено MiniCast. Перевірте IP та прошивку.", "No MiniCast found at this address. Check the IP and firmware.");
                 } catch (IOException | RuntimeException e) {
-                    problem = "Немає відповіді. Перевірте IP та підключення до Wi-Fi годинника.";
+                    problem = Lang.text("Немає відповіді. Перевірте IP та підключення до Wi-Fi годинника.", "No response. Check the IP address and your connection to the clock’s Wi-Fi.");
                 }
                 final String error = problem;
                 final boolean open = protocol == SourceProtocol.OPEN;
@@ -334,12 +340,12 @@ public final class MainActivity extends Activity {
                         secret.setVisibility(open ? View.GONE : View.VISIBLE);
                         if (open) pin.getText().clear();
                         if (!start) {
-                            setState(State.IDLE, "Знайдено MiniCast " + address + ". "
-                                    + (open ? "Натисніть «Почати трансляцію»." : "Введіть PIN з дисплея."), false);
+                            setState(State.IDLE, Lang.text("Знайдено MiniCast ", "Found MiniCast ") + address + ". "
+                                    + (open ? Lang.text("Натисніть «Почати трансляцію».", "Tap Start mirroring.") : Lang.text("Введіть PIN з дисплея.", "Enter the PIN from the display.")), false);
                             return;
                         }
                         if (!open && !pin.getText().toString().matches("[0-9]{8}")) {
-                            setState(State.IDLE, "Ця версія MiniCast потребує 8 цифр PIN. Введіть код з дисплея й натисніть «Почати трансляцію».", false);
+                            setState(State.IDLE, Lang.text("Ця версія MiniCast потребує 8 цифр PIN. Введіть код з дисплея й натисніть «Почати трансляцію».", "This MiniCast version requires an 8-digit PIN. Enter the code from the display and tap Start mirroring."), false);
                             pin.requestFocus();
                             return;
                         }
@@ -355,7 +361,7 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && !askedNotifications
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             askedNotifications = true;
-            setState(State.NOTIFICATIONS, "Сповіщення дасть змогу швидко зупинити трансляцію.", false);
+            setState(State.NOTIFICATIONS, Lang.text("Сповіщення дасть змогу швидко зупинити трансляцію.", "A notification lets you stop mirroring quickly."), false);
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY);
         } else {
             askCapture();
@@ -369,12 +375,12 @@ public final class MainActivity extends Activity {
     }
 
     private void askCapture() {
-        setState(State.CONSENT, "Виберіть застосунок, який хочете показати на годиннику.", false);
+        setState(State.CONSENT, Lang.text("Виберіть застосунок, який хочете показати на годиннику.", "Choose the app you want to show on the clock."), false);
         try {
             MediaProjectionManager manager = getSystemService(MediaProjectionManager.class);
             startActivityForResult(manager.createScreenCaptureIntent(), CAPTURE);
         } catch (RuntimeException e) {
-            setState(State.IDLE, "Android не дозволяє передавати екран на цьому пристрої.", true);
+            setState(State.IDLE, Lang.text("Android не дозволяє передавати екран на цьому пристрої.", "Android does not allow screen sharing on this device."), true);
         }
     }
 
@@ -384,18 +390,18 @@ public final class MainActivity extends Activity {
             String selected = data.getStringExtra("ip");
             if (selected != null && privateIp(selected)) {
                 ip.setText(selected);
-                setState(State.IDLE, "Годинник " + selected + " вибрано для трансляції.", false);
+                setState(State.IDLE, Lang.text("Годинник ", "Clock ") + selected + Lang.text(" вибрано для трансляції.", " selected for mirroring."), false);
             }
             return;
         }
         if (code != CAPTURE || state != State.CONSENT || target == null) return;
         if (resultCode != RESULT_OK || data == null) {
-            setState(State.IDLE, "Дозвіл скасовано. Трансляція не почалася.", false);
+            setState(State.IDLE, Lang.text("Дозвіл скасовано. Трансляція не почалася.", "Permission canceled. Mirroring did not start."), false);
             return;
         }
         boolean crop = framing.getCheckedRadioButtonId() == framing.getChildAt(1).getId();
-        int rate = rates.getCheckedRadioButtonId();
-        int fps = rate == rates.getChildAt(0).getId() ? 1 : rate == rates.getChildAt(2).getId() ? 4 : 2;
+        int selected = rates.indexOfChild(rates.findViewById(rates.getCheckedRadioButtonId()));
+        int fps = FrameRate.capAt(selected);
         Intent service = new Intent(this, MirrorService.class)
                 .putExtra("ip", target).putExtra("open", openClock)
                 .putExtra("pin", openClock ? SourceProtocol.OPEN_HEADER : pin.getText().toString())
@@ -407,18 +413,18 @@ public final class MainActivity extends Activity {
         prefs.edit().putString("id", sourceId).putString("name", name).apply();
         service.putExtra("id", sourceId).putExtra("name", name);
         pin.getText().clear();
-        setState(State.STARTING, "Починаємо трансляцію…", false);
+        setState(State.STARTING, Lang.text("Починаємо трансляцію…", "Starting mirroring…"), false);
         try {
             startForegroundService(service);
         } catch (RuntimeException e) {
-            setState(State.IDLE, "Не вдалося запустити трансляцію. Спробуйте ще раз.", true);
+            setState(State.IDLE, Lang.text("Не вдалося запустити трансляцію. Спробуйте ще раз.", "Could not start mirroring. Try again."), true);
         }
     }
 
     private void stopCapture() {
-        setState(State.STOPPING, "Зупиняємо трансляцію…", false);
+        setState(State.STOPPING, Lang.text("Зупиняємо трансляцію…", "Stopping mirroring…"), false);
         if (!stopService(new Intent(this, MirrorService.class))) {
-            setState(State.IDLE, "Трансляцію зупинено.", false);
+            setState(State.IDLE, Lang.text("Трансляцію зупинено.", "Mirroring stopped."), false);
         }
     }
 
@@ -435,7 +441,7 @@ public final class MainActivity extends Activity {
         try {
             startService(new Intent(this, MirrorService.class).setAction(MirrorService.ACTION_SELECT));
         } catch (RuntimeException e) {
-            setState(state, "Не вдалося вибрати цей телефон. Повторіть спробу.", true);
+            setState(state, Lang.text("Не вдалося вибрати цей телефон. Повторіть спробу.", "Could not select this phone. Please try again."), true);
         }
     }
 
@@ -444,7 +450,7 @@ public final class MainActivity extends Activity {
         try {
             startService(new Intent(this, MirrorService.class).setAction(MirrorService.ACTION_TEST));
         } catch (RuntimeException e) {
-            setState(state, "Не вдалося запустити тест кольорів.", true);
+            setState(state, Lang.text("Не вдалося запустити тест кольорів.", "Could not start the color test."), true);
         }
     }
 
@@ -454,8 +460,33 @@ public final class MainActivity extends Activity {
             startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (RuntimeException e) {
-            setState(state, "Перейдіть на головний екран жестом або системною кнопкою.", false);
+            setState(state, Lang.text("Перейдіть на головний екран жестом або системною кнопкою.", "Use the system button or gesture to go to the home screen."), false);
         }
+    }
+
+    // Only replace the view tree. The service, MediaProjection, clock selection
+    // and receiver stay alive. Never stash the PIN or capture grant in preferences.
+    private void changeLanguage(boolean english) {
+        if (english == Lang.english() || (state != State.IDLE && state != State.ACTIVE)) return;
+        hideKeyboard();
+        String address = ip.getText().toString(), name = alias.getText().toString();
+        int frame = framing.indexOfChild(framing.findViewById(framing.getCheckedRadioButtonId()));
+        int rate = rates.indexOfChild(rates.findViewById(rates.getCheckedRadioButtonId()));
+        boolean needsPin = secret.getVisibility() == View.VISIBLE;
+        EditText previousPin = pin;
+        Lang.choose(Lang.preferences(this), english);
+        makeScreen();
+        ip.setText(address);
+        alias.setText(name);
+        if (needsPin) {
+            secret.setVisibility(View.VISIBLE);
+            pin.setText(previousPin.getText());
+        }
+        previousPin.getText().clear();
+        if (frame >= 0) framing.check(framing.getChildAt(frame).getId());
+        if (rate >= 0) rates.check(rates.getChildAt(rate).getId());
+        if (MirrorService.running) setState(State.ACTIVE, MirrorService.lastStatus, false);
+        else setState(State.IDLE, ready(), false);
     }
 
     private void makeScreen() {
@@ -504,35 +535,53 @@ public final class MainActivity extends Activity {
         pad(display, 11, 6, 11, 6);
         brand.addView(display);
         page.addView(brand);
+        language = choices(new String[]{"Українська", "English"}, Lang.english() ? 1 : 0);
+        language.setContentDescription(Lang.text("Мова застосунку", "App language"));
+        language.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(RadioGroup group, int selected) {
+                if (group == language && selected != View.NO_ID)
+                    changeLanguage(selected == group.getChildAt(1).getId());
+            }
+        });
+        add(page, language, 12);
 
-        panel = secondary("Налаштувати годинник і Wi-Fi  →");
+        panel = secondary(Lang.text("Налаштувати годинник і Wi-Fi  →", "Set up clock and Wi-Fi  →"));
         panel.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openPanel(); }
         });
         add(page, panel, 16);
-        add(page, label("Покрокове підключення до роутера, циферблати, погода, джерела, фото й показники ПК.", 13, MUTED, false), 7);
+        add(page, label(Lang.text("Покрокове підключення до роутера, циферблати, погода, джерела, фото й показники ПК.", "Set up Wi-Fi, clock faces, weather, sources, photos and PC metrics."), 13, MUTED, false), 7);
+        editor = secondary(Lang.text("Редагувати макети на телефоні", "Edit PC layouts on phone"));
+        editor.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard();
+                pin.getText().clear();
+                startActivity(new Intent(MainActivity.this, PcEditorActivity.class));
+            }
+        });
+        add(page, editor, 10);
         LinearLayout intro = stack();
         intro.setBackground(shape(DARK, 20, 0));
         pad(intro, 18, 14, 18, 16);
-        intro.addView(label("Екран телефона", 24, PAPER, true));
-        guide = label(GUIDE, 14, 0xffd0e9e4, false);
+        intro.addView(label(Lang.text("Екран телефона", "Phone screen"), 24, PAPER, true));
+        guide = label(guide(), 14, 0xffd0e9e4, false);
         add(intro, guide, 4);
-        search = secondary("Знайти годинник у Wi-Fi");
+        search = secondary(Lang.text("Знайти годинник у Wi-Fi", "Find clock on Wi-Fi"));
         search.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { searchClocks(); }
         });
         add(intro, search, 12);
-        choose = secondary("Показувати з цього телефона");
+        choose = secondary(Lang.text("Показувати з цього телефона", "Show this phone"));
         choose.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { selectPhone(); }
         });
         add(intro, choose, 12);
-        test = secondary("Тест кольорів · 4 с");
+        test = secondary(Lang.text("Тест кольорів · 4 с", "Color test · 4 s"));
         test.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { testColors(); }
         });
         add(intro, test, 8);
-        home = secondary("На головний екран");
+        home = secondary(Lang.text("На головний екран", "Go to home screen"));
         home.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { showHome(); }
         });
@@ -547,8 +596,8 @@ public final class MainActivity extends Activity {
         alias = field(false, true);
         if (MirrorService.running && MirrorService.currentAddress != null) ip.setText(MirrorService.currentAddress);
         LinearLayout inputs = compact ? stack() : row();
-        LinearLayout address = labeled("IP годинника", ip);
-        secret = labeled("PIN з екрана", pin);
+        LinearLayout address = labeled(Lang.text("IP годинника", "Clock IP address"), ip);
+        secret = labeled(Lang.text("PIN з екрана", "Display PIN"), pin);
         secret.setVisibility(View.GONE);
         ip.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -557,7 +606,7 @@ public final class MainActivity extends Activity {
                 pin.getText().clear();
                 secret.setVisibility(View.GONE);
                 openClock = false;
-                if (state == State.IDLE) setState(State.IDLE, READY, false);
+                if (state == State.IDLE) setState(State.IDLE, ready(), false);
             }
         });
         if (compact) {
@@ -570,27 +619,32 @@ public final class MainActivity extends Activity {
             inputs.addView(secret, size);
         }
         controls.addView(inputs);
-        add(controls, labeled("Назва телефона в списку джерел", alias), 12);
-        add(controls, label("Після дозволу на показ телефон доступний для вибору на годиннику. "
-                + "У режимі очікування кадри не передаються.", 13, MUTED, false), 8);
-        add(controls, label("Кадрування", 14, INK, true), 16);
-        framing = choices(new String[]{"Вмістити", "Заповнити"}, 0);
+        add(controls, labeled(Lang.text("Назва телефона в списку джерел", "Phone name in the source list"), alias), 12);
+        add(controls, label(Lang.text("Після дозволу на показ телефон доступний для вибору на годиннику. ", "After you grant screen sharing permission, your phone appears in the clock’s source list. ")
+                + Lang.text("У режимі очікування кадри не передаються.", "No frames are sent while waiting."), 13, MUTED, false), 8);
+        add(controls, label(Lang.text("Кадрування", "Framing"), 14, INK, true), 16);
+        framing = choices(new String[]{Lang.text("Вмістити", "Fit"), Lang.text("Заповнити", "Fill")}, 0);
         add(controls, framing, 6);
-        frameTip = label("Увесь кадр із полями.", 13, MUTED, false);
+        frameTip = label(Lang.text("Увесь кадр із полями.", "Show the full image with borders."), 13, MUTED, false);
         add(controls, frameTip, 5);
         framing.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(RadioGroup group, int checked) {
                 frameTip.setText(checked == group.getChildAt(0).getId()
-                        ? "Увесь кадр із полями." : "У центрі залишиться квадрат. Краї буде обрізано.");
+                        ? Lang.text("Увесь кадр із полями.", "Show the full image with borders.") : Lang.text("У центрі залишиться квадрат. Краї буде обрізано.", "Keep a square in the center and crop the edges."));
             }
         });
-        add(controls, label("Ліміт кадрів за секунду", 14, INK, true), 14);
-        rates = choices(new String[]{"1", "2", "4"}, 1);
+        add(controls, label(Lang.text("Ліміт кадрів за секунду", "Frame rate limit (FPS)"), 14, INK, true), 14);
+        int cap = MirrorService.running ? MirrorService.currentCap : FrameRate.DEFAULT;
+        rates = choices(FrameRate.labels(), FrameRate.indexOf(cap));
         add(controls, rates, 6);
+        add(controls, label(Lang.text(
+                "Для відео спробуйте 8 або 12 FPS. Це верхня межа. Під час руху сповіщення показує, скільки кадрів прийняв годинник за секунду.",
+                "For video, try 8 or 12 FPS. These are limits. During motion, the notification shows how many frames the clock accepts per second."),
+                13, MUTED, false), 5);
 
-        add(page, label("За можливості виберіть лише один застосунок. Під час показу всього екрана "
-                + "видно й сповіщення. Не показуйте приватні дані. Використовуйте довірену мережу Wi-Fi, "
-                + "адже HTTP не шифрує кадри. Панель без PIN доступна всім у мережі.", 13, MUTED, false), 12);
+        add(page, label(Lang.text("За можливості виберіть лише один застосунок. Під час показу всього екрана ", "Share a single app when possible. Sharing your entire screen ")
+                + Lang.text("видно й сповіщення. Не показуйте приватні дані. Використовуйте довірену мережу Wi-Fi, ", "also shows notifications. Keep private information off screen. Use trusted Wi-Fi ")
+                + Lang.text("адже HTTP не шифрує кадри. Панель без PIN доступна всім у мережі.", "because HTTP does not encrypt frames. Anyone on the network can access a panel without a PIN."), 13, MUTED, false), 12);
 
         LinearLayout dock = stack();
         dock.setBackgroundColor(PAPER);
@@ -654,7 +708,7 @@ public final class MainActivity extends Activity {
             field.setSelectAllOnFocus(true);
         } else if (secret) {
             field.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-            field.setHint("8 цифр");
+            field.setHint(Lang.text("8 цифр", "8 digits"));
         } else {
             field.setKeyListener(DigitsKeyListener.getInstance("0123456789."));
             field.setRawInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);

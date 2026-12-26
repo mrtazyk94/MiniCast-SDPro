@@ -7,6 +7,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -41,13 +42,14 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /** An explicit, single-consent session. No recording, storage or audio. */
-public final class MirrorService extends Service {
+public final class MirrorService extends Service implements SharedPreferences.OnSharedPreferenceChangeListener {
     public static final String ACTION_STATUS = "ua.minicast.STATUS";
     public static final String ACTION_STOP = "ua.minicast.STOP";
     public static final String ACTION_TEST = "ua.minicast.TEST";
     public static final String ACTION_SELECT = "ua.minicast.SELECT";
     public static volatile boolean running;
     static volatile boolean hasSources;
+    static volatile int currentCap = FrameRate.DEFAULT;
     static volatile String currentAddress, lastStatus = "";
 
     private static final String CHANNEL = "minicast.projection";
@@ -70,8 +72,11 @@ public final class MirrorService extends Service {
     private ImageReader reader;
     private Image pending;
     private String ip, pin;
-    private String accessError = "Перевірте PIN годинника й запустіть показ ще раз.";
+    private Lang.Message accessError = new Lang.Message("Перевірте PIN годинника й запустіть показ ще раз.", "Check the clock PIN and start mirroring again.");
     private int interval;
+    private final FrameRate rate = new FrameRate();
+    private int shownRate = -1;
+    private Lang.Message screenMessage;
     private boolean crop, busy;
     private long nextFrame, nextRegistration;
     private SourceProtocol source;
@@ -79,12 +84,27 @@ public final class MirrorService extends Service {
     private volatile boolean closed;
     private volatile HttpURLConnection connection;
 
+    private Lang.Message liveMessage;
+    private boolean cardsInEnglish;
+
+    @Override public void onCreate() {
+        super.onCreate();
+        Lang.init(this);
+        Lang.preferences(this).registerOnSharedPreferenceChangeListener(this);
+    }
+
+    @Override public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
+        if (!Lang.KEY.equals(key) || closed) return;
+        Lang.load(prefs);
+        if (running && liveMessage != null) publish(liveMessage.value());
+    }
+
     @Override public IBinder onBind(Intent intent) { return null; }
 
     @SuppressWarnings("deprecation")
     @Override public int onStartCommand(Intent intent, int flags, int id) {
         if (intent == null || ACTION_STOP.equals(intent.getAction())) {
-            finish("Трансляцію зупинено.");
+            finish(Lang.text("Трансляцію зупинено.", "Mirroring stopped."));
             return START_NOT_STICKY;
         }
         if (ACTION_TEST.equals(intent.getAction())) {
@@ -92,14 +112,14 @@ public final class MirrorService extends Service {
                 if (allowed) {
                     testRequested = true;
                     schedule();
-                } else status("Щоб побачити тест, спочатку виберіть цей телефон.");
+                } else status(new Lang.Message("Щоб побачити тест, спочатку виберіть цей телефон.", "Select this phone first to see the test."));
             } else if (projection == null) stopSelf();
             return START_NOT_STICKY;
         }
         if (ACTION_SELECT.equals(intent.getAction())) {
             if (!closed && projection != null && source != null && running) {
                 selectRequested = true;
-                status("Вибираємо цей телефон…");
+                status(new Lang.Message("Вибираємо цей телефон…", "Selecting this phone…"));
                 schedule();
             } else if (projection == null) {
                 stopSelf();
@@ -111,21 +131,22 @@ public final class MirrorService extends Service {
             ip = intent.getStringExtra("ip");
             boolean open = intent.getBooleanExtra("open", false);
             pin = open ? SourceProtocol.OPEN_HEADER : intent.getStringExtra("pin");
-            if (open) accessError = "Годинник відхилив запит. Перевірте IP та перезапустіть трансляцію.";
+            if (open) accessError = new Lang.Message("Годинник відхилив запит. Перевірте IP та перезапустіть трансляцію.", "The clock rejected the request. Check the IP and restart mirroring.");
             crop = intent.getBooleanExtra("crop", false);
-            int fps = intent.getIntExtra("fps", 2);
-            interval = 1000 / (fps == 1 || fps == 4 ? fps : 2);
+            int fps = intent.getIntExtra("fps", FrameRate.DEFAULT);
+            currentCap = FrameRate.capAt(FrameRate.indexOf(fps));
+            interval = FrameRate.intervalMs(currentCap);
             int code = intent.getIntExtra("resultCode", Activity.RESULT_CANCELED);
             Intent data = intent.getParcelableExtra("data");
             if (!privateAddress(ip) || pin == null || !pin.matches("[0-9]{8}")) {
-                finish("Перевірте локальну IP-адресу та PIN годинника.");
+                finish(Lang.text("Перевірте локальну IP-адресу та PIN годинника.", "Check the local IP address and clock PIN."));
                 return START_NOT_STICKY;
             }
             if (code != Activity.RESULT_OK || data == null) {
-                finish("Потрібен дозвіл Android на показ екрана.");
+                finish(Lang.text("Потрібен дозвіл Android на показ екрана.", "Android screen sharing permission is required."));
                 return START_NOT_STICKY;
             }
-            startForeground(1, notification("Готуємо показ екрана…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+            startForeground(1, notification(Lang.text("Готуємо показ екрана…", "Preparing to share your screen…")), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
             projection = getSystemService(MediaProjectionManager.class).getMediaProjection(code, data);
             if (projection == null) throw new IllegalStateException();
             projection.registerCallback(projectionEvents, main);
@@ -138,10 +159,10 @@ public final class MirrorService extends Service {
             hasSources = source != null;
             currentAddress = ip;
             running = true;
-            status(source == null ? "Очікуємо на перший кадр…" : "Додаємо телефон до списку джерел…");
+            status(source == null ? new Lang.Message("Очікуємо на перший кадр…", "Waiting for the first frame…") : new Lang.Message("Додаємо телефон до списку джерел…", "Adding phone to the source list…"));
             schedule();
         } catch (RuntimeException error) {
-            finish("Android не запустив показ екрана. Запитайте дозвіл ще раз.");
+            finish(Lang.text("Android не запустив показ екрана. Запитайте дозвіл ще раз.", "Android could not start screen sharing. Request permission again."));
         }
         return START_NOT_STICKY;
     }
@@ -160,20 +181,20 @@ public final class MirrorService extends Service {
     private Notification notification(String message) {
         NotificationManager manager = getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(
-                CHANNEL, "Показ екрана", NotificationManager.IMPORTANCE_LOW));
+                CHANNEL, Lang.text("Показ екрана", "Screen sharing"), NotificationManager.IMPORTANCE_LOW));
         int flags = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
         PendingIntent stop = PendingIntent.getService(this, 1,
                 new Intent(this, MirrorService.class).setAction(ACTION_STOP), flags);
         Notification.Builder builder = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_menu_share)
-                .setContentTitle("MiniCast · доступ до екрана")
+                .setContentTitle(Lang.text("MiniCast · доступ до екрана", "MiniCast · screen access"))
                 .setContentText(message)
                 .setStyle(new Notification.BigTextStyle().bigText(message))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .addAction(new Notification.Action.Builder(
                         android.graphics.drawable.Icon.createWithResource(this,
-                                android.R.drawable.ic_media_pause), "Зупинити", stop).build());
+                                android.R.drawable.ic_media_pause), Lang.text("Зупинити", "Stop"), stop).build());
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launch != null) builder.setContentIntent(PendingIntent.getActivity(this, 2, launch, flags));
         if (Build.VERSION.SDK_INT >= 31) {
@@ -182,7 +203,12 @@ public final class MirrorService extends Service {
         return builder.build();
     }
 
-    private void status(String message) {
+    private void status(Lang.Message message) {
+        liveMessage = message;
+        publish(message.value());
+    }
+
+    private void publish(String message) {
         if (running && message.equals(lastStatus)) return;
         lastStatus = message;
         if (running) {
@@ -194,7 +220,7 @@ public final class MirrorService extends Service {
     }
 
     private final MediaProjection.Callback projectionEvents = new MediaProjection.Callback() {
-        @Override public void onStop() { finish("Android завершив показ екрана."); }
+        @Override public void onStop() { finish(Lang.text("Android завершив показ екрана.", "Android ended screen sharing.")); }
         @Override public void onCapturedContentVisibilityChanged(boolean visible) {
             if (closed || contentVisible == visible) return;
             contentVisible = visible;
@@ -204,7 +230,7 @@ public final class MirrorService extends Service {
         @Override public void onCapturedContentResize(int width, int height) {
             if (!closed && width > 0 && height > 0) {
                 try { attach(width, height); schedule(); }
-                catch (RuntimeException ex) { finish("Не вдалося змінити розмір зображення."); }
+                catch (RuntimeException ex) { finish(Lang.text("Не вдалося змінити розмір зображення.", "Could not resize the image.")); }
             }
         }
     };
@@ -216,7 +242,7 @@ public final class MirrorService extends Service {
         @Override public void onDisplayChanged(int id) {
             if (!closed && id == Display.DEFAULT_DISPLAY) {
                 try { measureScreen(); schedule(); }
-                catch (RuntimeException ex) { finish("Не вдалося повернути зображення."); }
+                catch (RuntimeException ex) { finish(Lang.text("Не вдалося повернути зображення.", "Could not rotate the image.")); }
             }
         }
     };
@@ -273,7 +299,7 @@ public final class MirrorService extends Service {
             }
             return true;
         } catch (RuntimeException e) {
-            finish("Android не зміг змінити стан трансляції. Дайте дозвіл ще раз.");
+            finish(Lang.text("Android не зміг змінити стан трансляції. Дайте дозвіл ще раз.", "Android could not change the mirroring state. Grant permission again."));
             return false;
         }
     }
@@ -290,7 +316,7 @@ public final class MirrorService extends Service {
                 pending = latest;
                 schedule();
             } catch (RuntimeException ex) {
-                finish("Android не зміг передати кадр.");
+                finish(Lang.text("Android не зміг передати кадр.", "Android could not send a frame."));
             }
         }
     };
@@ -299,6 +325,7 @@ public final class MirrorService extends Service {
     // the cached frame, pending image and any late result from the old worker.
     private void invalidateFrames() {
         generation++;
+        rate.reset();
         main.removeCallbacks(pump);
         queuedAt = Long.MAX_VALUE;
         if (pending != null) { pending.close(); pending = null; }
@@ -369,7 +396,7 @@ public final class MirrorService extends Service {
                 pixels.get(rgba, 0, bytes);
                 submit(Kind.SCREEN, row, step, rect);
             } catch (RuntimeException ex) {
-                finish("Цей формат зображення не підтримується.");
+                finish(Lang.text("Цей формат зображення не підтримується.", "This image format is not supported."));
             } finally {
                 image.close();
             }
@@ -441,7 +468,7 @@ public final class MirrorService extends Service {
         worker.execute(new Runnable() {
             @Override public void run() {
                 boolean grant = false, fatal = false;
-                String message;
+                Lang.Message message;
                 try {
                     String response = post(SourceProtocol.REGISTER, source.registration);
                     if (choose) {
@@ -455,24 +482,24 @@ public final class MirrorService extends Service {
                     if (!(allowedValue instanceof Boolean) || !(active instanceof String)
                             || !(mode instanceof String)) throw new IOException();
                     grant = source.permitted((Boolean)allowedValue, (String)active, (String)mode);
-                    message = grant ? "Телефон вибрано. Відкрийте потрібний застосунок."
-                            : "pause".equals(mode) ? "Показ на паузі. Телефон готовий, кадри не передаються."
-                            : ((String)active).isEmpty() ? "Телефон готовий. Виберіть джерело показу."
-                            : "Вибрано інше джерело. Телефон готовий, кадри не передаються.";
+                    message = grant ? new Lang.Message("Телефон вибрано. Відкрийте потрібний застосунок.", "Phone selected. Open the app you want to share.")
+                            : "pause".equals(mode) ? new Lang.Message("Показ на паузі. Телефон готовий, кадри не передаються.", "Paused. Phone ready, no frames sent.")
+                            : ((String)active).isEmpty() ? new Lang.Message("Телефон готовий. Виберіть джерело показу.", "Phone ready. Choose a display source.")
+                            : new Lang.Message("Вибрано інше джерело. Телефон готовий, кадри не передаються.", "Another source is selected. Phone ready, no frames sent.");
                 } catch (HttpError ex) {
                     fatal = ex.code == 401 || ex.code == 403;
                     message = fatal ? accessError
-                            : "Годинник не підтвердив вибір. Кадри не передаються. Повторюємо перевірку…";
+                            : new Lang.Message("Годинник не підтвердив вибір. Кадри не передаються. Повторюємо перевірку…", "The clock did not confirm the selection. No frames sent. Checking again…");
                 } catch (IOException | JSONException | RuntimeException ex) {
-                    message = "Немає зв’язку з годинником. Кадри не передаються. Перевіряємо Wi-Fi…";
+                    message = new Lang.Message("Немає зв’язку з годинником. Кадри не передаються. Перевіряємо Wi-Fi…", "Cannot reach the clock. No frames sent. Checking Wi-Fi…");
                 }
                 final boolean selected = grant, stop = fatal;
-                final String text = message;
+                final Lang.Message text = message;
                 main.post(new Runnable() {
                     @Override public void run() {
                         if (closed) return;
                         busy = false;
-                        if (stop) { finish(text); return; }
+                        if (stop) { finish(text.value()); return; }
                         if (!setAllowed(selected)) return;
                         if (!selected) status(text);
                         else if (testUntil <= SystemClock.uptimeMillis()) report(lastKind);
@@ -486,18 +513,42 @@ public final class MirrorService extends Service {
         });
     }
 
+    private Lang.Message screenStatus() {
+        int measured = rate.tenths(SystemClock.uptimeMillis());
+        if (shownRate != measured) {
+            shownRate = measured;
+            if (measured == 0) {
+                screenMessage = new Lang.Message("Годинник показує екран цього телефона.",
+                        "The clock is showing this phone’s screen.");
+            } else {
+                String fps = (measured / 10) + "." + (measured % 10);
+                screenMessage = new Lang.Message("Годинник приймає " + fps.replace('.', ',')
+                        + " FPS  ·  Ліміт " + currentCap + " FPS",
+                        "Clock receiving " + fps + " FPS  ·  Limit " + currentCap + " FPS");
+            }
+        }
+        return screenMessage;
+    }
+
     private void report(Kind kind) {
         switch (kind) {
-            case SCREEN: status("Годинник показує екран цього телефона."); break;
-            case TEST: status("Тест кольорів на годиннику. За 4 секунди показ відновиться."); break;
-            case BLACK: status("Кадр темний. Відкрийте Галерею або виберіть іншу програму замість MiniCast."); break;
-            case HIDDEN: status("Вибране вікно приховане. Відкрийте його знову."); break;
-            default: status("Телефон вибрано. Відкрийте потрібний застосунок.");
+            case SCREEN: status(screenStatus()); break;
+            case TEST: status(new Lang.Message("Тест кольорів на годиннику. За 4 секунди показ відновиться.", "Color test on the clock. Mirroring resumes in 4 seconds.")); break;
+            case BLACK: status(new Lang.Message("Кадр темний. Відкрийте Галерею або виберіть іншу програму замість MiniCast.", "Dark frame. Open Gallery or share another app instead of MiniCast.")); break;
+            case HIDDEN: status(new Lang.Message("Вибране вікно приховане. Відкрийте його знову.", "The selected window is hidden. Open it again.")); break;
+            default: status(new Lang.Message("Телефон вибрано. Відкрийте потрібний застосунок.", "Phone selected. Open the app you want to share."));
         }
     }
 
     // Rendered only on the serial worker, never over the last captured pixels.
     private byte[] card(boolean test) {
+        // These caches are owned by the frame worker. Never clear them from
+        // the preferences listener on the UI thread while an upload is active.
+        boolean english = Lang.english();
+        if (cardsInEnglish != english) {
+            cardsInEnglish = english;
+            bars = hint = null;
+        }
         if (test && bars != null) return bars;
         if (!test && hint != null) return hint;
         Bitmap image = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888);
@@ -518,17 +569,17 @@ public final class MirrorService extends Service {
             p.setColor(0xffffffff);
             if (test) {
                 p.setTextSize(23f);
-                c.drawText("Тест кольорів", 120, 204, p);
+                c.drawText(english ? "Color test" : "Тест кольорів", 120, 204, p);
             } else {
                 p.setTextSize(24f);
-                c.drawText("Відкрийте іншу", 120, 97, p);
-                c.drawText("програму", 120, 126, p);
+                c.drawText(english ? "Open another" : "Відкрийте іншу", 120, 97, p);
+                c.drawText(english ? "app" : "програму", 120, 126, p);
                 p.setTextSize(17f);
                 p.setColor(0xffffce58);
-                c.drawText("Наприклад, Галерею", 120, 166, p);
+                c.drawText(english ? "Try Gallery" : "Наприклад, Галерею", 120, 166, p);
                 p.setColor(0xffbcdaef);
                 p.setTextSize(15f);
-                c.drawText("Екран MiniCast захищено", 120, 210, p);
+                c.drawText(english ? "MiniCast is protected" : "Екран MiniCast захищено", 120, 210, p);
             }
             int[] raw = new int[SIDE * SIDE];
             image.getPixels(raw, 0, SIDE, 0, 0, SIDE, SIDE);
@@ -556,13 +607,14 @@ public final class MirrorService extends Service {
                 post(SourceProtocol.FRAME, body, version);
             }
         } catch (HttpError ex) {
-            if (ex.code == 403 || ex.code == 429) failure = accessError;
-            else failure = "Годинник відхилив кадр (HTTP " + ex.code + ").";
+            if (ex.code == 403 || ex.code == 429) failure = accessError.value();
+            else failure = Lang.text("Годинник відхилив кадр (HTTP ", "The clock rejected the frame (HTTP ") + ex.code + ").";
         } catch (IOException | RuntimeException ex) {
-            failure = "Зв’язок із годинником втрачено. Перевірте Wi-Fi та IP-адресу.";
+            failure = Lang.text("Зв’язок із годинником втрачено. Перевірте Wi-Fi та IP-адресу.", "Lost connection to the clock. Check Wi-Fi and the IP address.");
         }
         final String error = failure;
         final Kind sent = kind;
+        final boolean fresh = sent == Kind.SCREEN && rect != null;
         final long darkAt = since;
         main.post(new Runnable() {
             @Override public void run() {
@@ -573,7 +625,7 @@ public final class MirrorService extends Service {
                     if (source == null) { finish(error); return; }
                     // Revalidate selection before sending any more frames.
                     if (!setAllowed(false)) return;
-                    status("Кадр не підтверджено. Перевіряємо вибір джерела…");
+                    status(new Lang.Message("Кадр не підтверджено. Перевіряємо вибір джерела…", "Frame not confirmed. Checking the selected source…"));
                     main.removeCallbacks(heartbeat);
                     nextRegistration = SystemClock.uptimeMillis() + 1200;
                     main.postAtTime(heartbeat, nextRegistration);
@@ -581,6 +633,10 @@ public final class MirrorService extends Service {
                     return;
                 }
                 long now = SystemClock.uptimeMillis();
+                // Ignore synthetic cards, keep-alive repeats, old generations
+                // and rejected uploads when measuring accepted video frames.
+                if (fresh) rate.delivered(now);
+                else rate.reset();
                 if (sent == Kind.TEST) {
                     testUntil = now + 4000;
                     refreshAt = testUntil;
@@ -638,12 +694,13 @@ public final class MirrorService extends Service {
         }
         worker.shutdown();
         stopForeground(STOP_FOREGROUND_REMOVE);
-        status(message);
+        publish(message);
         stopSelf();
     }
 
     @Override public void onDestroy() {
-        finish("Трансляцію зупинено.");
+        Lang.preferences(this).unregisterOnSharedPreferenceChangeListener(this);
+        finish(Lang.text("Трансляцію зупинено.", "Mirroring stopped."));
         super.onDestroy();
     }
 }

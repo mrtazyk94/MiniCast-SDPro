@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as tmp:
     run(aapt, "link", "-I", android, "--manifest", src / "AndroidManifest.xml",
         "--min-sdk-version", "29", "--target-sdk-version", "35",
         "-o", base / "raw.apk", base / "res.zip")
-    j("javac", "-encoding", "UTF-8", "-source", "8", "-target", "8", "-bootclasspath", android,
+    j("javac", "-encoding", "UTF-8", "-source", "8", "-target", "8", "-classpath", android,
       "-d", compiled, *sorted((src / "java").rglob("*.java")))
     j("jar", "cf", base / "compiled.jar", "-C", compiled, ".")
     j("java", "-cp", tools / "lib/d8.jar", "com.android.tools.r8.D8",

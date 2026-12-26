@@ -13,8 +13,10 @@ internal sealed class DeskDesign
     public string[] Keys;
     public int[] Colors;
 
-    internal static readonly string[] Styles = { "Пульс", "Плитки", "Фокус", "Орбіта", "Гра" };
-    internal static readonly string[] Themes = { "Лагуна", "Ірис", "Бурштин", "М’ята", "Папір", "Графіт" };
+    internal static string[] Styles {get{return StylesText.Current;}}
+    static readonly UiLang.Names StylesText=new UiLang.Names(new[]{ "Пульс", "Плитки", "Фокус", "Орбіта", "Гра" });
+    internal static string[] Themes {get{return ThemesText.Current;}}
+    static readonly UiLang.Names ThemesText=new UiLang.Names(new[]{ "Лагуна", "Ірис", "Бурштин", "М’ята", "Папір", "Графіт" });
     internal static readonly int[][] Palettes = {
         new[] { 0x0A1B23, 0x55EBB7, 0xFFBF62, 0x55EBB7, 0x65BFFF, 0xFFBF62, 0xF3FAFF },
         new[] { 0x17152C, 0xC6A1FF, 0xFF9FBA, 0x55E4DE, 0xFFD366, 0xC6A1FF, 0xF2EFFB },
@@ -102,10 +104,10 @@ internal sealed class DeskSelection
         get
         {
             if (!Controlled) return null;
-            string design=Layout<0 ? "" : "«"+DeskDesign.Styles[Layout]+"»";
-            string game=Game<0 ? "" : (Game==0 ? "«Гра» вручну" : "«Гра» за FPS");
-            return "Керує годинник · "+design+(Layout>=0 && Game>=0 ? " · " : "")+game+
-                "\nВи редагуєте налаштування цього ПК.";
+            string design=Layout<0 ? "" : UiLang.Text("«","“")+DeskDesign.Styles[Layout]+UiLang.Text("»","”");
+            string game=Game<0 ? "" : (Game==0 ? UiLang.T("«Гра» вручну") : UiLang.T("«Гра» за FPS"));
+            return UiLang.T("Керує годинник · ")+design+(Layout>=0 && Game>=0 ? " · " : "")+game+
+                UiLang.T("\nВи редагуєте налаштування цього ПК.");
         }
     }
 }
@@ -212,16 +214,18 @@ internal static class DeskMetrics
         "off", "cpuTemp", "ssdTemp", "gpuTemp", "cpu", "gpu", "ram", "ramUsed", "ramFree", "ramTotal",
         "diskFree", "battery", "netIn", "netOut", "uptime", "time", "date", "fps"
     };
-    internal static readonly string[] Titles = {
+    internal static string[] Titles {get{return TitlesText.Current;}}
+    static readonly UiLang.Names TitlesText=new UiLang.Names(new[]{
         "Приховати", "Температура CPU", "Температура SSD", "Температура GPU",
         "Завантаження CPU", "Завантаження GPU", "Пам’ять RAM, %", "Зайнято RAM", "Вільно RAM",
         "Усього RAM", "Вільно на диску ОС", "Заряд батареї", "Мережа · прийом", "Мережа · віддача",
         "Час роботи ПК", "Час із секундами", "Дата", "FPS у грі"
-    };
-    static readonly string[] Labels = {
+    });
+    static string[] Labels {get{return LabelsText.Current;}}
+    static readonly UiLang.Names LabelsText=new UiLang.Names(new[]{
         "", "CPU", "SSD", "GPU", "CPU", "GPU", "RAM", "ЗАЙНЯТО", "ВІЛЬНО", "RAM",
         "ДИСК ОС", "ЗАРЯД", "ПРИЙОМ", "ВІДДАЧА", "СИСТЕМА", "ЧАС", "ДАТА", "FPS"
-    };
+    });
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     static double? Number(Dictionary<string,object> data, string key)
     {
@@ -250,7 +254,7 @@ internal static class DeskMetrics
         bool network=key=="netIn" || key=="netOut";
         bool memory=key=="ramUsed" || key=="ramFree" || key=="ramTotal" || key=="diskFree";
         bool uptime=key=="uptime";
-        string unit=temp ? "°C" : memory ? "ГіБ" : network ? "КіБ/с" : uptime ? "" : "%";
+        string unit=temp ? "°C" : memory ? UiLang.T("ГіБ") : network ? UiLang.T("КіБ/с") : uptime ? "" : "%";
         double? n=key=="ramFree" ? Number(data,"ramTotal") - Number(data,"ramUsed") : Number(data,key);
         double max=0;
         if (temp) max=100;
@@ -263,15 +267,15 @@ internal static class DeskMetrics
         if (uptime)
         {
             long minutes=(long)raw;
-            string value=minutes>=1440 ? (minutes/1440)+"д "+(minutes/60%24).ToString("00")+"г" :
-                (minutes/60)+"г "+(minutes%60).ToString("00")+"хв";
+            string value=minutes>=1440 ? (minutes/1440)+UiLang.T("д ")+(minutes/60%24).ToString("00")+UiLang.T("г") :
+                (minutes/60)+UiLang.T("г ")+(minutes%60).ToString("00")+UiLang.T("хв");
             return new DeskReading(title,value,"",-1);
         }
         if (network || memory)
         {
-            if (network && raw>=1024) { unit="МіБ/с"; raw/=1024; }
-            if (raw>=1024) { unit=network ? "ГіБ/с" : "ТіБ"; raw/=1024; }
-            if (raw<100 && (!network || unit!="КіБ/с")) format="0.#";
+            if (network && raw>=1024) { unit=UiLang.T("МіБ/с"); raw/=1024; }
+            if (raw>=1024) { unit=network ? UiLang.T("ГіБ/с") : UiLang.T("ТіБ"); raw/=1024; }
+            if (raw<100 && (!network || unit!=UiLang.T("КіБ/с"))) format="0.#";
         }
         return new DeskReading(title,raw.ToString(format,Inv),unit,fraction);
     }

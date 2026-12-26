@@ -79,8 +79,8 @@ internal static class CastNative
                 var b=m.Full.Bounds;
                 if(m.Device!=null && b.Width>0 && b.Height>0)
                     list.Add(new CastTarget { Handle=handle,Device=m.Device,Bounds=b,
-                        Name="Монітор "+(list.Count+1)+"   ·   "+b.Width+" × "+b.Height+
-                            ((m.Flags&1)!=0 ? "   ·   основний" : "") });
+                        Name=UiLang.T("Монітор ")+(list.Count+1)+"   ·   "+b.Width+" × "+b.Height+
+                            ((m.Flags&1)!=0 ? UiLang.T("   ·   основний") : "") });
                 return true;
             },IntPtr.Zero);
             return list;

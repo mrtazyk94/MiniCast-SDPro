@@ -25,11 +25,11 @@ final class LocalLink {
             !("/api/info".equals(url.getFile()) || "/api/frame".equals(url.getFile()) ||
               "/api/source".equals(url.getFile()) || "/api/select".equals(url.getFile()) ||
               "/api/leave".equals(url.getFile()))) {
-            throw new IOException("Невідома адреса дисплея");
+            throw new IOException(Lang.text("Невідома адреса дисплея", "Unknown display address"));
         }
         InetAddress target = InetAddresses.parseNumericAddress(url.getHost());
         if (!(target instanceof Inet4Address) || !target.isSiteLocalAddress()) {
-            throw new IOException("Потрібна адреса в локальній мережі");
+            throw new IOException(Lang.text("Потрібна адреса в локальній мережі", "A local network address is required"));
         }
         return connect(route(context,target,false),url);
     }
@@ -53,7 +53,7 @@ final class LocalLink {
                 if (!route.isDefaultRoute() && route.matches(target) && (!direct || !route.hasGateway())) return n;
             }
         }
-        if (wifi == null || direct) throw new IOException("Під’єднайтеся до Wi-Fi дисплея");
+        if (wifi == null || direct) throw new IOException(Lang.text("Під’єднайтеся до Wi-Fi дисплея", "Connect to the display’s Wi-Fi"));
         return wifi;
     }
     private static HttpURLConnection connect(Network n, URL url) throws IOException {

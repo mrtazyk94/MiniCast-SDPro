@@ -49,7 +49,7 @@ internal static class ClockChecks
             case "select":case "sources":
                 if(method=="select")source=arg;
                 return j.Serialize(new{mode="auto",active=Id,sources=new[]{
-                    new {id=Id,name="Ноутбук",kind="pc"},new{id="fedcba9876543210",name="Телефон",kind="android"}}});
+                    new {id=Id,name="Atlas",kind="pc"},new{id="fedcba9876543210",name="Pixel",kind="android"}}});
             case "time":case "home":return "{}";
             default:throw new Exception("Unexpected request");
         }
@@ -76,7 +76,7 @@ internal static class ClockChecks
     }
     static void Click(ClockPanel p,string name)
     {
-        Button b=ButtonAt(p,name);
+        Button b=ButtonAt(p,UiLang.T(name));
         Test(b!=null&&b.Enabled,"Disabled "+name);
         // Application.DoEvents removes the WinForms context outside Application.Run.
         SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
@@ -115,7 +115,9 @@ internal static class ClockChecks
     {
         Application.EnableVisualStyles();
         Control.CheckForIllegalCrossThreadCalls=true;
-        if(args.Length==1 && Directory.Exists(args[0]))output=args[0];
+        if(args.Length>=1 && Directory.Exists(args[0]))output=args[0];
+        UiLang.Start(null);
+        UiLang.Choose(args.Length>1 && args[1]=="en");
         var api=new ClockApi(Respond,delegate{return Adapter;});
         var t=CancellationToken.None;
         Refused(()=>api.Connect("8.8.8.8",null,t));
@@ -160,6 +162,12 @@ internal static class ClockChecks
             Click(p,"Показати дані Wi-Fi");
             var pass=Get<TextBox>(p,"password");
             pass.Text="abcdefgh";
+            bool initial=UiLang.English;
+            var translate=typeof(ClockPanel).GetMethod("ApplyLanguage",BindingFlags.Instance|BindingFlags.NonPublic);
+            UiLang.Choose(!initial);translate.Invoke(p,null);
+            Test(ssid.Text=="Home_2G" && pass.Text=="abcdefgh" &&
+                 Get<Button[]>(p,"menu")[0].Text==(initial?"Підключення":"Connection"),"language and Wi-Fi inputs");
+            UiLang.Choose(initial);translate.Invoke(p,null);
             Click(p,"Підключити годинник");
             Test(joins==0,"no verification");
             Get<CheckBox>(p,"checkedName").Checked=true;
@@ -193,6 +201,10 @@ internal static class ClockChecks
             Test(source=="auto","auto");
             Click(p,"Показники ПК");
             Get<ComboBox>(p,"layout").SelectedIndex=5;Get<ComboBox>(p,"game").SelectedIndex=2;
+            UiLang.Choose(!initial);translate.Invoke(p,null);
+            Test(Get<ComboBox>(p,"layout").Text==(initial?"Гра":"Game") && Get<ComboBox>(p,"game").SelectedIndex==2 &&
+                 Get<bool>(p,"pcDirty") && layout=="-1,-1","language preserves pending layout");
+            UiLang.Choose(initial);translate.Invoke(p,null);
             Snap(p,"pc");
             Click(p,"Зберегти на годиннику");
             Click(p,"Редактор цього ПК");

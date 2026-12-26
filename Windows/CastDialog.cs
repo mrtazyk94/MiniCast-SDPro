@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -7,8 +8,10 @@ internal sealed class CastDialog : Form
 {
     static readonly Color Paper=Color.FromArgb(239,244,245), Ink=Color.FromArgb(20,44,51),
         Green=Color.FromArgb(0,103,84), Soft=Color.FromArgb(72,96,106), Mint=Color.FromArgb(208,241,230);
-    static readonly string[] Modes={"Фото","Монітор","Ділянка","Вікно"};
-    readonly Button[] tabs=new Button[4], speeds=new Button[3];
+    static string[] Modes {get{return ModesText.Current;}}
+    static readonly UiLang.Names ModesText=new UiLang.Names(new[]{"Фото","Монітор","Ділянка","Вікно"});
+    readonly Button[] tabs=new Button[4], speeds=new Button[CastPace.Rates.Length];
+    readonly Func<CastKind,IEnumerable<CastTarget>> targets;
     readonly Button start,open,refresh,fit,crop,region;
     readonly PictureBox preview;
     readonly Label source,caption,warning,notes,rate;
@@ -28,14 +31,14 @@ internal sealed class CastDialog : Form
     }
     static Label TextAt(Control parent,string text,int x,int y,int width,int height,int size,bool bold)
     {
-        return Put(parent,new Label {
+        return Put(parent,new Label { UseMnemonic=false,
             Text=text,ForeColor=bold ? Ink : Soft,TextAlign=ContentAlignment.MiddleLeft,
             Font=new Font("Segoe UI",size,bold ? FontStyle.Bold : FontStyle.Regular,GraphicsUnit.Pixel)
         },x,y,width,height);
     }
     static Button ButtonAt(Control parent,string text,int x,int y,int width,int height)
     {
-        var b=Put(parent,new Button { Text=text,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,
+        var b=Put(parent,new Button { Text=text,UseMnemonic=false,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,
             Font=new Font("Segoe UI",14,FontStyle.Bold,GraphicsUnit.Pixel),UseVisualStyleBackColor=false,
             ForeColor=Ink,BackColor=Paper },x,y,width,height);
         b.FlatAppearance.BorderSize=0;
@@ -47,9 +50,11 @@ internal sealed class CastDialog : Form
         b.ForeColor=on ? Color.White : Ink;
     }
 
-    internal CastDialog(string host)
+    internal CastDialog(string host):this(host,mode=>mode==CastKind.Window?CastNative.Windows():CastNative.Monitors()) {}
+    internal CastDialog(string host,Func<CastKind,IEnumerable<CastTarget>> getTargets)
     {
-        Text="MiniCast Live   •   Екран і фото";
+        targets=getTargets;
+        Text=UiLang.T("MiniCast Live   •   Екран і фото");
         StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.FixedSingle;
         MaximizeBox=MinimizeBox=ShowInTaskbar=false;
@@ -58,8 +63,8 @@ internal sealed class CastDialog : Form
         BackColor=Paper; ForeColor=Ink;
         AutoScroll=true;
         ClientSize=new Size(766,498);
-        TextAt(this,"Екран і фото",18,8,300,45,26,true);
-        var dest=TextAt(this,"Годинник   ·   HTTP   ·   "+host,364,13,380,38,15,false);
+        TextAt(this,UiLang.T("Екран і фото"),18,8,300,45,26,true);
+        var dest=TextAt(this,UiLang.T("Годинник   ·   HTTP   ·   ")+host,364,13,380,38,15,false);
         dest.TextAlign=ContentAlignment.MiddleRight;
         for(int i=0;i<4;i++)
         {
@@ -70,38 +75,42 @@ internal sealed class CastDialog : Form
 
         var left=Put(this,new Panel { BackColor=Color.White },20,118,276,299);
         preview=Put(left,new PictureBox { BackColor=Color.FromArgb(13,35,44),
-            SizeMode=PictureBoxSizeMode.Zoom,AccessibleName="Локальний перегляд" },18,16,240,240);
+            SizeMode=PictureBoxSizeMode.Zoom,AccessibleName=UiLang.T("Локальний перегляд") },18,16,240,240);
         preview.Paint+=Placeholder;
         caption=TextAt(left,"",6,258,264,35,14,false);
         caption.TextAlign=ContentAlignment.MiddleCenter;
         var right=Put(this,new Panel { BackColor=Color.White },310,118,436,299);
         source=TextAt(right,"",16,11,398,27,17,true);
-        open=ButtonAt(right,"Вибрати файл…",18,45,400,36);
+        open=ButtonAt(right,UiLang.T("Вибрати файл…"),18,45,400,36);
         open.BackColor=Mint; open.ForeColor=Green;
         open.Click+=ChooseFile;
-        list=Put(right,new ComboBox { DropDownStyle=ComboBoxStyle.DropDownList, AccessibleName="Джерело",
+        list=Put(right,new ComboBox { DropDownStyle=ComboBoxStyle.DropDownList, AccessibleName=UiLang.T("Джерело"),
             DropDownWidth=420, Font=new Font("Segoe UI",15,FontStyle.Regular,GraphicsUnit.Pixel) },18,50,292,30);
         list.SelectedIndexChanged+=delegate { selected=Rectangle.Empty; UpdateView(); };
-        refresh=ButtonAt(right,"Оновити",318,45,100,35);
+        refresh=ButtonAt(right,UiLang.T("Оновити"),318,45,100,35);
         refresh.Click+=delegate { Reload(); };
-        region=ButtonAt(right,"Виділити ділянку…",18,89,400,34);
+        region=ButtonAt(right,UiLang.T("Виділити ділянку…"),18,89,400,34);
         region.BackColor=Mint; region.ForeColor=Green;
         region.Click+=ChooseArea;
-        TextAt(right,"Кадрування",16,129,398,27,17,true);
-        fit=ButtonAt(right,"Умістити повністю",18,162,196,36);
-        crop=ButtonAt(right,"Заповнити квадрат",222,162,196,36);
+        TextAt(right,UiLang.T("Кадрування"),16,129,398,27,17,true);
+        fit=ButtonAt(right,UiLang.T("Умістити повністю"),18,162,196,36);
+        crop=ButtonAt(right,UiLang.T("Заповнити квадрат"),222,162,196,36);
         fit.Click+=delegate { fill=false; UpdateView(); };
         crop.Click+=delegate { fill=true; UpdateView(); };
         notes=TextAt(right,"",16,210,404,70,15,false);
-        rate=TextAt(right,"Частота кадрів",16,208,398,26,17,true);
-        for(int i=0;i<3;i++)
+        rate=TextAt(right,UiLang.Text("Ціль, кадр/с   ·   залежить від Wi-Fi й годинника",
+            "Target FPS   ·   limited by Wi-Fi and the clock"),16,208,405,26,15,true);
+        for(int i=0;i<speeds.Length;i++)
         {
             int index=i;
-            var b=speeds[i]=ButtonAt(right,(i+1)+(i==0 ? " кадр/с" : " кадри/с"),18+i*136,241,128,37);
+            bool max=i==speeds.Length-1;
+            string value=CastPace.Rates[i].ToString();
+            var b=speeds[i]=ButtonAt(right,max?"MAX · "+value:value,18+i*74,241,max?104:67,37);
+            b.AccessibleName=value+UiLang.Text(" кадр/с"," fps");
             b.Click+=delegate { pace=index; UpdateView(); };
         }
         warning=TextAt(this,"",19,424,437,65,14,false);
-        var cancel=ButtonAt(this,"Скасувати",465,436,119,42);
+        var cancel=ButtonAt(this,UiLang.T("Скасувати"),465,436,119,42);
         cancel.BackColor=Color.White;
         cancel.DialogResult=DialogResult.Cancel;
         CancelButton=cancel;
@@ -132,7 +141,7 @@ internal sealed class CastDialog : Form
                 if(kind==CastKind.Window) { g.DrawLine(pen,74,78,166,78); g.DrawLine(pen,150,71,158,71); }
             }
         }
-        TextRenderer.DrawText(g,kind==CastKind.Photo ? "Виберіть фото" : "Захоплення вимкнено",Font,
+        TextRenderer.DrawText(g,kind==CastKind.Photo ? UiLang.T("Виберіть фото") : UiLang.T("Захоплення вимкнено"),Font,
             new Rectangle(0,147,240,42),Color.White,TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
     }
 
@@ -147,12 +156,12 @@ internal sealed class CastDialog : Form
             if(i!=(int)mode) tabs[i].BackColor=Color.White;
         }
         bool photo=mode==CastKind.Photo;
-        source.Text=photo ? "Зображення з ПК" : mode==CastKind.Window ? "Відкрите вікно" : "Виберіть монітор";
+        source.Text=photo ? UiLang.T("Зображення з ПК") : mode==CastKind.Window ? UiLang.T("Відкрите вікно") : UiLang.T("Виберіть монітор");
         list.Visible=refresh.Visible=rate.Visible=!photo;
         foreach(var speed in speeds) speed.Visible=!photo;
         region.Visible=mode==CastKind.Region;
         open.Visible=notes.Visible=photo;
-        start.Text=photo ? "Показати фото" : "Транслювати";
+        start.Text=photo ? UiLang.T("Показати фото") : UiLang.T("Транслювати");
         if(!photo) Reload();
         else { list.Items.Clear(); UpdateView(); }
     }
@@ -163,11 +172,10 @@ internal sealed class CastDialog : Form
         list.Items.Clear();
         try
         {
-            var targets=kind==CastKind.Window ? CastNative.Windows() : CastNative.Monitors();
             int primary=0;
-            foreach(var target in targets)
+            foreach(var target in targets(kind))
             {
-                if(target.Name.EndsWith("основний",StringComparison.Ordinal)) primary=list.Items.Count;
+                if(target.Name.EndsWith(UiLang.T("основний"),StringComparison.Ordinal)) primary=list.Items.Count;
                 list.Items.Add(target);
             }
             if(list.Items.Count>0 && kind!=CastKind.Window) list.SelectedIndex=primary;
@@ -181,21 +189,21 @@ internal sealed class CastDialog : Form
         bool photo=kind==CastKind.Photo, area=kind==CastKind.Region;
         start.Enabled=photo ? images!=null : list.SelectedItem!=null && (!area || !selected.IsEmpty);
         region.Enabled=list.SelectedItem!=null;
-        region.Text=selected.IsEmpty ? "Виділити ділянку…" :
-            "Змінити ділянку   ·   "+selected.Width+" × "+selected.Height;
-        caption.Text=photo ? "Попередній перегляд   ·   240 × 240" : "Старт кнопкою «Транслювати»";
+        region.Text=selected.IsEmpty ? UiLang.T("Виділити ділянку…") :
+            UiLang.T("Змінити ділянку   ·   ")+selected.Width+" × "+selected.Height;
+        caption.Text=photo ? UiLang.T("Попередній перегляд   ·   240 × 240") : UiLang.T("Старт кнопкою «Транслювати»");
         preview.Image=photo && images!=null ? images[fill ? 1 : 0] : null;
         preview.Invalidate();
         Highlight(fit,!fill); Highlight(crop,fill);
-        notes.Text=(fill ? "У кадрі залишиться центральний квадрат." : "Пропорції збережено. На полях буде чорне тло.")+
-            "\r\nJPG, PNG, BMP або перший кадр GIF. До 40 МБ і 40 Мп.";
+        notes.Text=(fill ? UiLang.T("У кадрі залишиться центральний квадрат.") : UiLang.T("Пропорції збережено. На полях буде чорне тло."))+
+            UiLang.T("\r\nJPG, PNG, BMP або перший кадр GIF. До 40 МБ і 40 Мп.");
         for(int i=0;i<speeds.Length;i++) Highlight(speeds[i],pace==i);
-        warning.Text=photo ? "На годинник піде лише зображення 240 × 240. Файл не завантажується на пристрій." :
-            kind==CastKind.Window ? "Передається тільки вибране вікно. Не згортайте його. Захищений вміст може виглядати чорним." :
-            area ? "Годинник бачитиме все у виділеній ділянці, зокрема сповіщення й вікна поверх неї." :
-            "Годинник бачитиме весь вибраний монітор, включно зі сповіщеннями. За потреби згорніть MiniCast.";
-        if(!photo && list.Items.Count==0) warning.Text="Немає доступних джерел. Розгорніть потрібне вікно або підключіть монітор і натисніть «Оновити».";
-        else if(kind==CastKind.Window && list.SelectedItem==null) warning.Text="Виберіть вікно зі списку. Закриті та згорнуті вікна недоступні.";
+        warning.Text=photo ? UiLang.T("На годинник піде лише зображення 240 × 240. Файл не завантажується на пристрій.") :
+            kind==CastKind.Window ? UiLang.T("Передається тільки вибране вікно. Не згортайте його. Захищений вміст може виглядати чорним.") :
+            area ? UiLang.T("Годинник бачитиме все у виділеній ділянці, зокрема сповіщення й вікна поверх неї.") :
+            UiLang.T("Годинник бачитиме весь вибраний монітор, включно зі сповіщеннями. За потреби згорніть MiniCast.");
+        if(!photo && list.Items.Count==0) warning.Text=UiLang.T("Немає доступних джерел. Розгорніть потрібне вікно або підключіть монітор і натисніть «Оновити».");
+        else if(kind==CastKind.Window && list.SelectedItem==null) warning.Text=UiLang.T("Виберіть вікно зі списку. Закриті та згорнуті вікна недоступні.");
     }
 
     void ChooseArea(object sender,EventArgs e)
@@ -210,19 +218,19 @@ internal sealed class CastDialog : Form
             }
             UpdateView();
         }
-        catch(Exception) { warning.Text="Виберіть монітор ще раз і повторіть виділення."; }
+        catch(Exception) { warning.Text=UiLang.T("Виберіть монітор ще раз і повторіть виділення."); }
     }
 
     void ChooseFile(object sender,EventArgs e)
     {
-        using(var picker=new OpenFileDialog { Filter="Зображення|*.jpg;*.jpeg;*.png;*.bmp;*.gif",
-            CheckFileExists=true,Multiselect=false,RestoreDirectory=true,Title="Вибрати фото для годинника" })
+        using(var picker=new OpenFileDialog { Filter=UiLang.T("Зображення|*.jpg;*.jpeg;*.png;*.bmp;*.gif"),
+            CheckFileExists=true,Multiselect=false,RestoreDirectory=true,Title=UiLang.T("Вибрати фото для годинника") })
         {
             if(picker.ShowDialog(this)!=DialogResult.OK) return;
             try { SetImages(CastPicture.Load(picker.FileName)); }
             catch(Exception) {
                 ClearImages(); UpdateView();
-                warning.Text="Не вдалося відкрити зображення. Виберіть JPG, PNG, BMP або GIF до 40 МБ і 40 Мп.";
+                warning.Text=UiLang.T("Не вдалося відкрити зображення. Виберіть JPG, PNG, BMP або GIF до 40 МБ і 40 Мп.");
             }
         }
     }
@@ -243,7 +251,7 @@ internal sealed class CastDialog : Form
     {
         if(!start.Enabled) return;
         result=new CastChoice { Kind=kind,Target=list.SelectedItem as CastTarget,Region=selected,Fill=fill,
-            Interval=kind==CastKind.Photo ? 1000 : 1000/(pace+1),
+            Interval=kind==CastKind.Photo ? 1000 : CastPace.IntervalFor(pace),
             Photo=kind==CastKind.Photo ? (Bitmap)preview.Image.Clone() : null };
         DialogResult=DialogResult.OK;
     }
@@ -316,7 +324,7 @@ internal sealed class CastArea : Form
         {
             using(var pen=new Pen(Color.Aquamarine,4)) e.Graphics.DrawRectangle(pen,area);
         }
-        string msg=moving ? area.Width+" × "+area.Height : "Виділіть ділянку мишею    ·    Esc для скасування";
+        string msg=moving ? area.Width+" × "+area.Height : UiLang.T("Виділіть ділянку мишею    ·    Esc для скасування");
         using(var font=new Font("Segoe UI",20,FontStyle.Bold,GraphicsUnit.Pixel))
             TextRenderer.DrawText(e.Graphics,msg,font,new Rectangle(0,22,ClientSize.Width,60),Color.White,
                 TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);

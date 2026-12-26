@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as target:
     def run(tool, *args):
         exe = java / (tool + ('.exe' if os.name=='nt' else ''))
         subprocess.run([str(exe), *map(str,args)],check=True)
-    run('javac','-encoding','UTF-8','-source','8','-target','8','-bootclasspath',android,
+    run('javac','-encoding','UTF-8','-source','8','-target','8','-classpath',android,
         '-d',target,*sorted((project/'app/src/main/java').rglob('*.java')))
     cp = os.pathsep.join((target,str(android)))
     run('javac','-encoding','UTF-8','-cp',cp,'-d',target,*tests)

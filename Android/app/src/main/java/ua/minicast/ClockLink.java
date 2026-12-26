@@ -29,7 +29,7 @@ final class ClockLink {
         mode=info.getString("mode");
         pc=Boolean.TRUE.equals(info.opt("pcLayouts"));
         ap=PanelPolicy.direct(ip,mode,name,name);
-        if (!ap && !"lan".equals(mode)) throw new Problem("Годинник під’єднується. Повторіть пошук за 25 секунд.");
+        if (!ap && !"lan".equals(mode)) throw new Problem(Lang.text("Годинник під’єднується. Повторіть пошук за 25 секунд.", "Clock is connecting. Search again in 25 seconds."));
     }
 
     private JSONObject info() throws IOException, JSONException {
@@ -37,16 +37,16 @@ final class ClockLink {
         if (SourceProtocol.detect(data.opt("device"),data.opt("side"),data.optString("version",""),
                 data.opt("sources"),data.opt("faces"),data.opt("pinRequired")) != SourceProtocol.OPEN
                 || !PanelPolicy.unit(data.optString("unit","")))
-            throw new Problem("Для керування потрібна MiniCast 0.3.1 або 0.3.2. Для старих версій доступна трансляція.");
+            throw new Problem(Lang.text("Для керування потрібна MiniCast 0.3.1 або 0.3.2. Для старих версій доступна трансляція.", "Controls require MiniCast 0.3.1 or 0.3.2. Older versions support screen mirroring."));
         return data;
     }
 
     void verify() throws IOException, JSONException {
-        if (!network.equals(LocalLink.localNetwork(app,ip))) throw new Problem("Wi-Fi змінився. Під’єднайтеся до годинника знову.");
+        if (!network.equals(LocalLink.localNetwork(app,ip))) throw new Problem(Lang.text("Wi-Fi змінився. Під’єднайтеся до годинника знову.", "Wi-Fi changed. Reconnect to the clock."));
         JSONObject d=info();
         if (!name.equals(d.getString("unit")) || !version.equals(d.getString("version")) ||
                 !mode.equals(d.getString("mode")) || (ap && !PanelPolicy.direct(ip,d.getString("mode"),d.getString("unit"),name)))
-            throw new Problem("Змінився пристрій або режим Wi-Fi. Перевірте вибір.");
+            throw new Problem(Lang.text("Змінився пристрій або режим Wi-Fi. Перевірте вибір.", "The device or Wi-Fi mode changed. Check your selection."));
     }
 
     void join(byte[] body) throws IOException, JSONException {
@@ -72,7 +72,7 @@ final class ClockLink {
     void photo(String id,byte[] rgb) throws IOException, JSONException {
         if (!SourceProtocol.validId(id) || rgb.length!=ScreenPixels.SIZE) throw new IOException();
         verify();
-        exchange("source",(id+"\nandroid\nФото з телефона").getBytes(StandardCharsets.UTF_8),null);
+        exchange("source",(id+"\nandroid\n"+Lang.text("Фото з телефона", "Phone photo")).getBytes(StandardCharsets.UTF_8),null);
         JSONObject state=post("select",id);
         if (!id.equals(state.getString("active"))) throw new IOException();
         exchange("frame",rgb,id);
@@ -100,10 +100,10 @@ final class ClockLink {
                 sent=true;
             }
             int code=c.getResponseCode();
-            if (code==409) throw new Problem("Пристрій уже від’єднався або змінює мережу. Оновіть список.");
-            if (code==503) throw new Problem("Годинник зайнятий. Спробуйте за кілька секунд.");
-            if (code==422) throw new Problem("Годинник не прийняв прогноз. Перевірте час і місто.");
-            if (code!=200) throw new Problem("Годинник відхилив запит (HTTP "+code+").");
+            if (code==409) throw new Problem(Lang.text("Пристрій уже від’єднався або змінює мережу. Оновіть список.", "The device disconnected or is switching networks. Refresh the list."));
+            if (code==503) throw new Problem(Lang.text("Годинник зайнятий. Спробуйте за кілька секунд.", "The clock is busy. Try again in a few seconds."));
+            if (code==422) throw new Problem(Lang.text("Годинник не прийняв прогноз. Перевірте час і місто.", "The clock rejected the forecast. Check the time and city."));
+            if (code!=200) throw new Problem(Lang.text("Годинник відхилив запит (HTTP ", "The clock rejected the request (HTTP ")+code+").");
             return read(c,4096,timeout);
         } catch(IOException failure){
             if(sent && !(failure instanceof Problem) && ("wifi".equals(operation)||"direct".equals(operation)))
@@ -149,7 +149,7 @@ final class ClockLink {
             return new JSONObject().put("current",data.getJSONObject("current"))
                     .put("daily",data.getJSONObject("daily")).toString();
         } catch (IOException|JSONException e) {
-            throw new Problem("Не вдалося отримати погоду. Перевірте інтернет на телефоні.");
+            throw new Problem(Lang.text("Не вдалося отримати погоду. Перевірте інтернет на телефоні.", "Could not get weather data. Check your phone’s internet connection."));
         } finally { c.disconnect(); }
     }
 }

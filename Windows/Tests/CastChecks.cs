@@ -68,13 +68,13 @@ internal static class CastChecks
             surface.Controls.Add(ui); surface.CreateControl(); ui.Visible=true;
             Button start=null;
             foreach(Control c in ui.Controls)
-                if(c is Button && c.Text=="Показати фото") start=(Button)c;
+                if(c is Button && c.Text==UiLang.T("Показати фото")) start=(Button)c;
             Assert(start!=null && !start.Enabled && ui.AcceptButton==null,"explicit confirmation required");
             ui.SetImages(new[]{ CastPicture.Scale(demo,false),CastPicture.Scale(demo,true) });
             Assert(start.Enabled && ui.Take()==null,"photo preview is local only");
             foreach(Control panel in ui.Controls)
                 foreach(Control child in panel.Controls)
-                    if(child is Button && child.Text=="Заповнити квадрат") ((Button)child).PerformClick();
+                    if(child is Button && child.Text==UiLang.T("Заповнити квадрат")) ((Button)child).PerformClick();
             if(path!=null)
                 using(var b=new Bitmap(ui.Width,ui.Height))
                 {
@@ -88,6 +88,69 @@ internal static class CastChecks
                 Assert(ui.Take()==null,"no grant reuse");
                 Assert(grant.Photo!=null && grant.Photo.Size==new Size(240,240),"scaled photo only");
             }
+        }
+    }
+
+    static Button Pick(Control parent,string text)
+    {
+        foreach(Control c in parent.Controls){
+            if(!c.Visible)continue;
+            if(c is Button && c.Text==text)return (Button)c;
+            var result=Pick(c,text);if(result!=null)return result;
+        }
+        return null;
+    }
+
+    static void Rates(string path)
+    {
+        var intervals=new[]{1000,500,334,167,100};
+        for(int i=0;i<intervals.Length;i++)Assert(CastPace.IntervalFor(i)==intervals[i],"target interval");
+        Assert(CastPace.NextDelay(100,1000,1070)==30,"capture cost included");
+        Assert(CastPace.NextDelay(100,1000,1350)==1,"slow receiver without backlog");
+        int start=int.MaxValue-20;
+        Assert(CastPace.NextDelay(167,start,unchecked(start+150))==17,"tick count wrap");
+        var meter=new CastPace();
+        meter.Reset(start);
+        for(int i=1;i<=5;i++)meter.Confirm(unchecked(start+250*i));
+        Assert(meter.Actual==4.0,"observed throughput");
+        meter.Reset(0);meter.Confirm(1900);
+        Assert(meter.Actual>0.5 && meter.Actual<0.6,"slow response");
+        meter.Reset(0);Assert(meter.Actual==null,"fresh session");
+        var demo=new CastTarget{Name=UiLang.T("Монітор ")+"1   ·   1920 × 1080",
+            Bounds=new Rectangle(0,0,1920,1080)};
+        using(var surface=new Panel())
+        using(var ui=new CastDialog("192.168.1.22",delegate{return new[]{demo};}))
+        {
+            ui.TopLevel=false;ui.FormBorderStyle=FormBorderStyle.None;
+            surface.Controls.Add(ui);surface.CreateControl();ui.Visible=true;
+            Assert(Pick(ui,"MAX · 10")==null,"static photos do not offer video rates");
+            foreach(string mode in new[]{"Вікно","Ділянка","Монітор"}){
+                Pick(ui,UiLang.T(mode)).PerformClick();
+                Assert(Pick(ui,"6").Enabled && Pick(ui,"MAX · 10").Enabled,"opt-in "+mode);
+            }
+            Assert(Pick(ui,"2").ForeColor==Color.White,"2 fps default");
+            Pick(ui,"6").PerformClick();
+            Assert(Pick(ui,"6").ForeColor==Color.White,"6 fps selected");
+            Pick(ui,"MAX · 10").PerformClick();
+            Assert(Pick(ui,"MAX · 10").ForeColor==Color.White,"fastest selected");
+            if(path!=null)
+                using(var b=new Bitmap(ui.Width,ui.Height)){
+                    ui.DrawToBitmap(b,new Rectangle(0,0,b.Width,b.Height));
+                    // WM_PRINT skips the selected text of a hidden native
+                    // DropDownList. Only restore the simulated item label.
+                    using(var g=Graphics.FromImage(b))foreach(Control panel in ui.Controls)
+                        foreach(Control c in panel.Controls)if(c is ComboBox && c.Visible){
+                            var rect=new Rectangle(panel.Left+c.Left+3,panel.Top+c.Top+3,c.Width-26,c.Height-6);
+                            g.FillRectangle(Brushes.White,rect);
+                            TextRenderer.DrawText(g,c.Text,c.Font,rect,c.ForeColor,
+                                TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
+                        }
+                    b.Save(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path)),"windows-speed.png"),ImageFormat.Png);
+                }
+            Pick(ui,UiLang.T("Транслювати")).PerformClick();
+            using(var grant=ui.Take())
+                Assert(grant!=null && grant.Kind==CastKind.Desktop && grant.Target==demo &&
+                    grant.Interval==100,"explicit target and selected rate");
         }
     }
 
@@ -152,7 +215,10 @@ internal static class CastChecks
         }
         finally { if(File.Exists(path)) File.Delete(path); }
         Application.EnableVisualStyles();
-        Preview(args.Length==2 && args[0]=="--preview" ? args[1] : null);
+        UiLang.Start(null);
+        UiLang.Choose(args.Length==2 && args[0]=="--preview-en");
+        string file=args.Length==2 && (args[0]=="--preview"||args[0]=="--preview-en") ? args[1] : null;
+        Preview(file);Rates(file);
         Console.WriteLine("PASS {0} synthetic cast tests",checks);
     }
 }

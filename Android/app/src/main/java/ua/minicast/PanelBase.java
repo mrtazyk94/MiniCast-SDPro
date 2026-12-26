@@ -21,10 +21,9 @@ abstract class PanelBase extends Activity implements View.OnClickListener {
     static final int FULL=-1, WRAP=-2, INK=0xff11282e, GRAY=0xff53696e, LINE=0xffd8e1e1,
             DARK=0xff0d282d, GREEN=0xff007462, SOFT=0xffe2f5ed, PAPER=Color.WHITE,
             BG=0xfff3f5f4, RED=0xffa43922;
-    static final String[] TABS={"Wi-Fi","Циферблат","Джерела","ПК і гра","Фото"};
     static final int WIFI=0,DIAL=1,SOURCES=2,DESKTOP=3,PHOTO=4;
-    final LinearLayout[] pages=new LinearLayout[TABS.length];
-    private final Button[] tabs=new Button[TABS.length];
+    final LinearLayout[] pages=new LinearLayout[PHOTO+1];
+    private final Button[] tabs=new Button[PHOTO+1];
     private LinearLayout bar;
     private ScrollView scroll;
     private TextView status,identity;
@@ -38,6 +37,7 @@ abstract class PanelBase extends Activity implements View.OnClickListener {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Lang.init(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
                 | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
@@ -58,8 +58,8 @@ abstract class PanelBase extends Activity implements View.OnClickListener {
         });
         LinearLayout top=row();
         pad(top,margin,8,margin,6);
-        Button back=btn("‹  Екран","back",false);
-        back.setContentDescription("Назад до трансляції");
+        Button back=btn(Lang.text("‹  Екран", "‹  Screen"),"back",false);
+        back.setContentDescription(Lang.text("Назад до трансляції", "Back to mirroring"));
         top.addView(back);
         identity=text("MiniCast",15,INK,true);
         identity.setGravity(Gravity.END);
@@ -72,9 +72,10 @@ abstract class PanelBase extends Activity implements View.OnClickListener {
         boolean wrap=width-2*margin<460*getResources().getConfiguration().fontScale;
         LinearLayout nav=row();add(bar,nav,0);
         float[] weights={.76f,1.23f,1.05f,1f,1f};
-        for(int i=0;i<TABS.length;i++) {
+        String[] labels={"Wi-Fi",Lang.text("Циферблат", "Clock face"),Lang.text("Джерела", "Sources"),Lang.text("ПК і гра", "PC & game"),Lang.text("Фото", "Photo")};
+        for(int i=0;i<labels.length;i++) {
             if(i==3&&wrap){nav=row();add(bar,nav,5);}
-            tabs[i]=btn(TABS[i],"tab"+i,false);
+            tabs[i]=btn(labels[i],"tab"+i,false);
             tabs[i].setTextSize(14);
             pad(tabs[i],3,7,3,7);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,WRAP,weights[i]);
@@ -117,7 +118,7 @@ abstract class PanelBase extends Activity implements View.OnClickListener {
     }
 
     void showIdentity(ClockLink unit) {
-        identity.setText(unit==null?"MiniCast  ·  Підключення":unit.name+"  ·  "+unit.version+"\n"+unit.ip);
+        identity.setText(unit==null?Lang.text("MiniCast  ·  Підключення", "MiniCast  ·  Setup"):unit.name+"  ·  "+unit.version+"\n"+unit.ip);
         bar.setVisibility(unit==null?View.GONE:View.VISIBLE);
     }
     void progress(boolean state) {
@@ -147,7 +148,7 @@ abstract class PanelBase extends Activity implements View.OnClickListener {
     void confirm(String title,String question,String label,final String action) {
         dismiss();
         dialog=new AlertDialog.Builder(this).setTitle(title).setMessage(question)
-                .setNegativeButton("Скасувати",null)
+                .setNegativeButton(Lang.text("Скасувати", "Cancel"),null)
                 .setPositiveButton(label,new DialogInterface.OnClickListener(){
                     @Override public void onClick(DialogInterface d,int which) { command(action); }
                 }).create();

@@ -21,14 +21,14 @@ internal sealed partial class ClockPanel
         var p=pages[1];
         preview=Put(p,new PictureBox{BackColor=Ink},22,23,240,240);
         previewNote=Txt(p,"",22,271,243,36,15,true);
-        seconds=Put(p,new CheckBox{Text="Показувати секунди"},22,309,240,28);
+        seconds=Put(p,new CheckBox{Text=UiLang.T("Показувати секунди")},22,309,240,28);
         seconds.CheckedChanged+=Changed;
-        Txt(p,"Циферблат",285,16,286,25,15,true);
+        Txt(p,UiLang.T("Циферблат"),285,16,286,25,15,true);
         for(int i=0;i<5;i++){
             int n=i;
             faces[i]=Btn(p,ClockPreview.Faces[i],285+i%3*98,47+i/3*40,92,35,delegate{face=n;Changed(null,null);});
         }
-        Txt(p,"Кольори",285,128,286,25,15,true);
+        Txt(p,UiLang.T("Кольори"),285,128,286,25,15,true);
         for(int i=0;i<4;i++){
             int n=i;
             var b=themes[i]=Btn(p,ClockPreview.Themes[i],285+i%2*147,160+i/2*43,141,38,delegate{palette=n;Changed(null,null);});
@@ -36,17 +36,18 @@ internal sealed partial class ClockPanel
             b.BackColor=ClockPreview.Hex(c[0]);b.ForeColor=ClockPreview.Hex(c[4]);
             b.FlatAppearance.BorderColor=ClockPreview.Hex(c[4]);
         }
-        Txt(p,"Зміна циферблатів",285,253,287,27,15,true);
-        rotate=SelectBox(p,"Зміна циферблатів",285,287,287,new[]{"Лише вибраний","Кожні 10 секунд","Кожні 15 секунд","Кожні 30 секунд","Щохвилини","Кожні 5 хвилин"});
+        Txt(p,UiLang.T("Зміна циферблатів"),285,253,287,27,15,true);
+        rotate=SelectBox(p,UiLang.T("Зміна циферблатів"),285,287,287,new[]{UiLang.T("Лише вибраний"),UiLang.T("Кожні 10 секунд"),UiLang.T("Кожні 15 секунд"),UiLang.T("Кожні 30 секунд"),UiLang.T("Щохвилини"),UiLang.T("Кожні 5 хвилин")});
         rotate.SelectedIndexChanged+=Changed;
         lightLabel=Txt(p,"",20,342,245,25,14,true);
-        light=Put(p,new TrackBar {AccessibleName="Яскравість",TickStyle=TickStyle.None,
+        light=Put(p,new TrackBar {AccessibleName=UiLang.T("Яскравість"),TickStyle=TickStyle.None,
             AutoSize=false,Minimum=5,Maximum=100,SmallChange=1,LargeChange=5,BackColor=Color.White},14,373,255,34);
         light.ValueChanged+=Changed;
-        Btn(p,"Зберегти й показати",285,357,287,45,SaveStyle,true);
+        Btn(p,UiLang.T("Зберегти й показати"),285,357,287,45,SaveStyle,true);
     }
-    static readonly string[] Cities={"Хмельницький","Київ","Львів","Вінниця","Дніпро","Житомир","Запоріжжя","Івано-Франківськ","Кам’янець-Подільський",
-        "Луцьк","Миколаїв","Одеса","Полтава","Рівне","Тернопіль","Ужгород","Харків","Чернівці","Власні координати"};
+    static string[] Cities {get{return CitiesText.Current;}}
+    static readonly UiLang.Names CitiesText=new UiLang.Names(new[]{"Хмельницький","Київ","Львів","Вінниця","Дніпро","Житомир","Запоріжжя","Івано-Франківськ","Кам’янець-Подільський",
+        "Луцьк","Миколаїв","Одеса","Полтава","Рівне","Тернопіль","Ужгород","Харків","Чернівці","Власні координати"});
     static readonly double[,] Coords={
         {49.42298,26.98713},{50.4501,30.5234},{49.8397,24.0297},{49.2331,28.4682},{48.4647,35.0462},
         {50.2547,28.6587},{47.8393,35.1396},{48.9226,24.7111},{48.6833,26.5833},{50.7472,25.3254},
@@ -57,19 +58,19 @@ internal sealed partial class ClockPanel
     {
         var p=pages[2];
         clockTime=Txt(p,"",22,16,305,66,17,true);
-        Btn(p,"Синхронізувати з ПК",334,24,239,42,delegate {
-            Run("Синхронізую…",t=>{api.Sync(device,t);return api.Read(device,t);},
-                d=>{UpdateDial(d);Note("Час передано. На годиннику діє київський час.");});
+        Btn(p,UiLang.T("Синхронізувати з ПК"),334,24,239,42,delegate {
+            Run(UiLang.T("Синхронізую…"),t=>{api.Sync(device,t);return api.Read(device,t);},
+                d=>{UpdateDial(d);Note(UiLang.T("Час передано. На годиннику діє київський час."));});
         });
         Put(p,new Panel{BackColor=Border},22,93,550,1);
-        weather=Put(p,new CheckBox{Text="Отримувати прогноз погоди",Font=new Font("Segoe UI",15,FontStyle.Bold,GraphicsUnit.Pixel)},22,104,550,32);
+        weather=Put(p,new CheckBox{Text=UiLang.T("Отримувати прогноз погоди"),Font=new Font("Segoe UI",15,FontStyle.Bold,GraphicsUnit.Pixel)},22,104,550,32);
         weather.CheckedChanged+=Changed;
-        Txt(p,"Місто",22,144,234,26,14,true);
-        Txt(p,"Широта",278,144,131,26,14,true);
-        Txt(p,"Довгота",430,144,132,26,14,true);
-        city=SelectBox(p,"Місто",22,177,242,Cities);
-        latitude=Input(p,"Широта",278,177,138,14);
-        longitude=Input(p,"Довгота",430,177,143,14);
+        Txt(p,UiLang.T("Місто"),22,144,234,26,14,true);
+        Txt(p,UiLang.T("Широта"),278,144,131,26,14,true);
+        Txt(p,UiLang.T("Довгота"),430,144,132,26,14,true);
+        city=SelectBox(p,UiLang.T("Місто"),22,177,242,Cities);
+        latitude=Input(p,UiLang.T("Широта"),278,177,138,14);
+        longitude=Input(p,UiLang.T("Довгота"),430,177,143,14);
         latitude.TextChanged+=Changed;longitude.TextChanged+=Changed;
         city.SelectedIndexChanged+=delegate {
             if(syncing)return;
@@ -81,9 +82,9 @@ internal sealed partial class ClockPanel
             Changed(null,null);
         };
         forecast=Txt(p,"",22,222,550,42,15,true);
-        Txt(p,"Якщо годинник без інтернету, прогноз можна передати з ПК. Для цього ПК надішле збережені координати в Open-Meteo.",22,272,550,60);
-        fetch=Btn(p,"Прогноз із ПК",22,357,242,45,RefreshForecast);
-        Btn(p,"Зберегти й показати",278,357,295,45,SaveStyle,true);
+        Txt(p,UiLang.T("Якщо годинник без інтернету, прогноз можна передати з ПК. Для цього ПК надішле збережені координати в Open-Meteo."),22,272,550,60);
+        fetch=Btn(p,UiLang.T("Прогноз із ПК"),22,357,242,45,RefreshForecast);
+        Btn(p,UiLang.T("Зберегти й показати"),278,357,295,45,SaveStyle,true);
     }
     void UpdateDial(ClockApi.Dial d)
     {
@@ -118,7 +119,7 @@ internal sealed partial class ClockPanel
     {
         if(syncing||!ready)return;
         dirty=true;Redraw();
-        Note("Збереження застосує зміни циферблата й погоди та призупинить трансляцію.");
+        Note(UiLang.T("Збереження застосує зміни циферблата й погоди та призупинить трансляцію."));
     }
     void Redraw()
     {
@@ -130,36 +131,36 @@ internal sealed partial class ClockPanel
                 themes[i].FlatAppearance.BorderSize=i==palette?3:0;
                 themes[i].Text=(i==palette?"✓   ":"")+ClockPreview.Themes[i];
             }
-            lightLabel.Text="Яскравість   ·   "+light.Value+" %";
-            previewNote.Text="Ескіз   ·   "+ClockPreview.Faces[face];
+            lightLabel.Text=UiLang.T("Яскравість   ·   ")+light.Value+" %";
+            previewNote.Text=UiLang.T("Ескіз   ·   ")+ClockPreview.Faces[face];
             Picture(preview,draft==null?null:ClockPreview.Render(draft,dial,dial.Now));
-            if(draft==null)previewNote.Text="Уточніть координати";
+            if(draft==null)previewNote.Text=UiLang.T("Уточніть координати");
         } else if(page==2){
             city.Enabled=weather.Checked;
             latitude.Enabled=longitude.Enabled=weather.Checked&&city.SelectedIndex==Cities.Length-1;
             fetch.Enabled=weather.Checked&&dial.enabled&&dial.Same(draft);
-            clockTime.Text=dial.time>0?"Київ   ·   "+dial.Now.ToString("HH:mm:ss",Inv)+"\n"+
-                (dial.sync=="ntp"?"Час із мережі":"Час із пристрою"):"Час не синхронізовано";
-            forecast.Text=!weather.Checked?"Погоду вимкнено":draft==null?"Перевірте широту й довготу.":
-                !fetch.Enabled?"Збережіть місто, щоб оновити прогноз.":
-                dial.weather?dial.temp+" °C   ·   відчувається як "+dial.feels+" °C   ·   вологість "+dial.humidity+" %"+
-                (dial.stale?"   ·   дані застаріли":""):
-                dial.status=="error"?"Немає прогнозу. Перевірте інтернет або передайте дані з ПК.":"Очікуємо на прогноз.";
+            clockTime.Text=dial.time>0?UiLang.T("Київ   ·   ")+dial.Now.ToString("HH:mm:ss",Inv)+"\n"+
+                (dial.sync=="ntp"?UiLang.T("Час із мережі"):UiLang.T("Час із пристрою")):UiLang.T("Час не синхронізовано");
+            forecast.Text=!weather.Checked?UiLang.T("Погоду вимкнено"):draft==null?UiLang.T("Перевірте широту й довготу."):
+                !fetch.Enabled?UiLang.T("Збережіть місто, щоб оновити прогноз."):
+                dial.weather?dial.temp+UiLang.T(" °C   ·   відчувається як ")+dial.feels+UiLang.T(" °C   ·   вологість ")+dial.humidity+" %"+
+                (dial.stale?UiLang.T("   ·   дані застаріли"):""):
+                dial.status=="error"?UiLang.T("Немає прогнозу. Перевірте інтернет або передайте дані з ПК."):UiLang.T("Очікуємо на прогноз.");
         }
     }
     void SaveStyle()
     {
         var draft=Draft();
-        if(draft==null){Note("У розділі «Погода й час» введіть широту від −90 до 90 і довготу від −180 до 180.",true);return;}
+        if(draft==null){Note(UiLang.T("У розділі «Погода й час» введіть широту від −90 до 90 і довготу від −180 до 180."),true);return;}
         string csv=draft.Csv();
-        Run("Зберігаю циферблат і погоду…",t=>ClockApi.Dial.Parse(api.Call(device,"style",csv,t)),
-            d=>{Populate(d);Note("Збережено. Виберіть «Джерела», щоб повернути трансляцію.");});
+        Run(UiLang.T("Зберігаю циферблат і погоду…"),t=>ClockApi.Dial.Parse(api.Call(device,"style",csv,t)),
+            d=>{Populate(d);Note(UiLang.T("Збережено. Виберіть «Джерела», щоб повернути трансляцію."));});
     }
     void RefreshForecast()
     {
         var saved=dial;
         if(!saved.enabled||!saved.Same(Draft()))return;
-        Run("Отримую прогноз Open-Meteo…",delegate(CancellationToken t){
+        Run(UiLang.T("Отримую прогноз Open-Meteo…"),delegate(CancellationToken t){
             string body=ClockApi.Forecast(saved,t);
             return ClockApi.Serial(t,delegate{
                 var current=api.Read(device,t);
@@ -167,8 +168,8 @@ internal sealed partial class ClockPanel
                 api.Sync(device,t);
                 return ClockApi.Dial.Parse(api.Call(device,"forecast",body,t));
             });
-        },d=>{UpdateDial(d);Note("Прогноз надіслано.");},
-            "Оновіть дані годинника й перевірте інтернет на ПК.",false);
+        },d=>{UpdateDial(d);Note(UiLang.T("Прогноз надіслано."));},
+            UiLang.T("Оновіть дані годинника й перевірте інтернет на ПК."),false);
     }
     ListBox choices;
     readonly List<string> ids=new List<string>();
@@ -180,38 +181,42 @@ internal sealed partial class ClockPanel
         sourceStatus=Txt(p,"",22,12,545,42,18,true);
         choices=Put(p,new ListBox {BorderStyle=BorderStyle.FixedSingle, IntegralHeight=false,
             Font=new Font("Segoe UI",17,FontStyle.Regular,GraphicsUnit.Pixel),
-            HorizontalScrollbar=true,ForeColor=Ink,AccessibleName="Доступні джерела"},22,63,550,177);
-        choose=Btn(p,"Показати вибране джерело",22,255,550,42,delegate{
+            HorizontalScrollbar=true,ForeColor=Ink,AccessibleName=UiLang.T("Доступні джерела")},22,63,550,177);
+        choose=Btn(p,UiLang.T("Показати вибране джерело"),22,255,550,42,delegate{
             if(choices.SelectedIndex>=0)RefreshSources(ids[choices.SelectedIndex]);
         },true);
         choices.SelectedIndexChanged+=delegate{choose.Enabled=choices.SelectedIndex>=0;};
         choose.Enabled=false;
-        Btn(p,"Автовибір",22,310,268,39,delegate{RefreshSources("auto");});
-        Btn(p,"Пауза й циферблат",304,310,268,39,delegate{RefreshSources("pause");});
-        Txt(p,"Якщо джерела немає, відкрийте MiniCast на потрібному пристрої та натисніть «Оновити».",22,355,547,58);
+        Btn(p,UiLang.T("Автовибір"),22,310,268,39,delegate{RefreshSources("auto");});
+        Btn(p,UiLang.T("Пауза й циферблат"),304,310,268,39,delegate{RefreshSources("pause");});
+        Txt(p,UiLang.T("Якщо джерела немає, відкрийте MiniCast на потрібному пристрої та натисніть «Оновити»."),22,355,547,58);
     }
+    Live.State listed;
     void RefreshSources(string request)
     {
         string action=request==null?"sources":"select";
-        if(request==null){choices.Items.Clear();ids.Clear();choose.Enabled=false;sourceStatus.Text="";}
-        Run(request==null?"Завантажую список…":"Змінюю джерело…",
+        if(request==null){listed=null;choices.Items.Clear();ids.Clear();choose.Enabled=false;sourceStatus.Text="";}
+        Run(request==null?UiLang.T("Завантажую список…"):UiLang.T("Змінюю джерело…"),
             t=>Live.ReadState(api.Call(device,action,request??"1",t),true),
-            data=>{
+            ShowList,UiLang.T("Перевірте підключення й оновіть список джерел."));
+    }
+    void ShowList(Live.State data)
+    {
+                listed=data;
                 choices.Items.Clear();ids.Clear();
-                sourceStatus.Text=(data.mode=="pause"?"Пауза":data.mode=="auto"?"Автовибір":"Ручний вибір")+
-                    "   ·   онлайн "+data.sources.Length.ToString(Inv);
+                sourceStatus.Text=(data.mode=="pause"?UiLang.T("Пауза"):data.mode=="auto"?UiLang.T("Автовибір"):UiLang.T("Ручний вибір"))+
+                    UiLang.T("   ·   онлайн ")+data.sources.Length.ToString(Inv);
                 foreach(var src in data.sources){
                     if(src==null||!Live.ValidId(src.id)||!Live.ValidName(src.name)||ids.Contains(src.id))continue;
                     if(src.kind!="pc"&&src.kind!="android"&&src.kind!="web")continue;
                     ids.Add(src.id);
-                    choices.Items.Add((src.id==data.active?"●   ":"○   ")+(src.id==thisPc?"Цей ПК":src.kind=="pc"?"ПК":src.kind=="android"?"Android":"Веб")+
+                    choices.Items.Add((src.id==data.active?"●   ":"○   ")+(src.id==thisPc?UiLang.T("Цей ПК"):src.kind=="pc"?UiLang.T("ПК"):src.kind=="android"?"Android":UiLang.T("Веб"))+
                         "   ·   "+src.name+"   ·   "+src.id.Substring(12));
                     if(src.id==data.active)choices.SelectedIndex=ids.Count-1;
                 }
                 choose.Enabled=choices.SelectedIndex>=0;
-                Note(ids.Count==0?"Немає доступних джерел. Запустіть передачу з ПК або телефона.":
-                    "●   Поточне джерело. Автовибір дозволяє іншому пристрою зайняти екран.");
-            },"Перевірте підключення й оновіть список джерел.");
+                Note(ids.Count==0?UiLang.T("Немає доступних джерел. Запустіть передачу з ПК або телефона."):
+                    UiLang.T("●   Поточне джерело. Автовибір дозволяє іншому пристрою зайняти екран."));
     }
     ComboBox layout,game;
     Button savePc;
@@ -220,16 +225,16 @@ internal sealed partial class ClockPanel
     {
         var p=pages[4];
         pcPreview=Put(p,new PictureBox{BackColor=Ink},22,22,240,240);
-        Txt(p,"Ескіз на цьому ПК",22,269,240,37,15,true);
-        Txt(p,"Макет на годиннику",285,18,280,30,15,true);
-        var names=new List<string>{"Як на кожному ПК"};names.AddRange(DeskDesign.Styles);
-        layout=SelectBox(p,"Макет",285,53,287,names.ToArray());
-        Txt(p,"Перехід у «Гру» за FPS",285,96,288,28,15,true);
-        game=SelectBox(p,"Перехід у «Гру»",285,131,287,new[]{"Як на кожному ПК","Вимкнено","Увімкнено"});
-        Txt(p,"Коли гра на передньому плані й доступний FPS, можна перейти до «Гри». Макет, у якому вже є FPS, залишається на екрані.",285,177,287,109);
-        Txt(p,"Кольори, показники й розташування зберігаються окремо на кожному ПК.",22,304,550,45);
-        Btn(p,"Редактор цього ПК",22,357,240,45,delegate{ editPc();RedrawPc(); });
-        savePc=Btn(p,"Зберегти на годиннику",285,357,287,45,delegate{ReadPc(true);},true);
+        Txt(p,UiLang.T("Ескіз на цьому ПК"),22,269,240,37,15,true);
+        Txt(p,UiLang.T("Макет на годиннику"),285,18,280,30,15,true);
+        var names=new List<string>{UiLang.T("Як на кожному ПК")};names.AddRange(DeskDesign.Styles);
+        layout=SelectBox(p,UiLang.T("Макет"),285,53,287,names.ToArray());
+        Txt(p,UiLang.T("Перехід у «Гру» за FPS"),285,96,288,28,15,true);
+        game=SelectBox(p,UiLang.T("Перехід у «Гру»"),285,131,287,new[]{UiLang.T("Як на кожному ПК"),UiLang.T("Вимкнено"),UiLang.T("Увімкнено")});
+        Txt(p,UiLang.T("Коли гра на передньому плані й доступний FPS, можна перейти до «Гри». Макет, у якому вже є FPS, залишається на екрані."),285,177,287,109);
+        Txt(p,UiLang.T("Кольори, показники й розташування зберігаються окремо на кожному ПК."),22,304,550,45);
+        Btn(p,UiLang.T("Редактор цього ПК"),22,357,240,45,delegate{ editPc();RedrawPc(); });
+        savePc=Btn(p,UiLang.T("Зберегти на годиннику"),285,357,287,45,delegate{ReadPc(true);},true);
         layout.SelectedIndexChanged+=PcChanged;
         game.SelectedIndexChanged+=PcChanged;
         layout.Enabled=game.Enabled=savePc.Enabled=false;
@@ -238,7 +243,7 @@ internal sealed partial class ClockPanel
     {
         if(syncing||!pcLoaded)return;
         pcDirty=savePc.Enabled=true;RedrawPc();
-        Note("Макет і перехід у «Гру» застосуються для всіх ПК.");
+        Note(UiLang.T("Макет і перехід у «Гру» застосуються для всіх ПК."));
     }
     void RedrawPc()
     {
@@ -254,7 +259,7 @@ internal sealed partial class ClockPanel
             pcLoaded=layout.Enabled=game.Enabled=savePc.Enabled=false;Picture(pcPreview,null);
         }
         string csv=save?(layout.SelectedIndex-1).ToString(Inv)+","+(game.SelectedIndex-1).ToString(Inv):"get";
-        Run(save?"Зберігаю макет…":"Читаю налаштування…",
+        Run(save?UiLang.T("Зберігаю макет…"):UiLang.T("Читаю налаштування…"),
             t=>ClockApi.Pc(api.Call(device,"pc",csv,t)),d=>{
                 if(save&&csv!=d.Layout.ToString(Inv)+","+d.Game.ToString(Inv))throw new InvalidDataException();
                 syncing=true;
@@ -263,7 +268,7 @@ internal sealed partial class ClockPanel
                 pcLoaded=layout.Enabled=game.Enabled=true;
                 pcDirty=savePc.Enabled=syncing=false;
                 RedrawPc();
-                Note(save?"Збережено. Для показу виберіть ПК в «Джерелах».":"Вибір діє для всіх ПК із MiniCast Live 0.8 або новішою версією.");
+                Note(save?UiLang.T("Збережено. Для показу виберіть ПК в «Джерелах»."):UiLang.T("Вибір діє для всіх ПК із MiniCast Live 0.8 або новішою версією."));
             });
     }
 }

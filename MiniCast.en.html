@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniCast · SD Pro display for PC and Android</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#f9fbfa;color:#142d32;font:17px/1.66 "Segoe UI",Arial,sans-serif}
+main {max-width:1024px;margin:auto;padding:2.5em 4% 5em}
+header {background:#0a3033;color:#72f7d3;font-size:14px;font-weight:700;letter-spacing:.1em;padding:1rem 4%}
+header div {max-width:940px;margin:auto}
+h1,h2,h3 {letter-spacing:-.03em;line-height:1.16;text-wrap:balance}
+h1 {font-size:clamp(2rem,5vw,3.25rem);margin:0 0 .6em}
+h1+p {font-size:1.15em;color:#39555b}
+h2 {font-size:1.9em;border-top:1px solid #cdddda;padding-top:1.1em;margin-top:1.5em}
+h3 {font-size:1.35em;margin-top:1.8em}
+a {color:#006651;text-underline-offset:3px}
+img {display:block;max-width:100%;height:auto;margin:1.7em auto;border-radius:7px;box-shadow:0 4px 22px #0f352110}
+table {border-collapse:collapse;width:100%;font-size:.95em}
+.scroll {overflow-x:auto} th,td {padding:.8em;border-bottom:1px solid #cededb;text-align:left;vertical-align:top;min-width:8rem}
+th {background:#153d40;color:white} td {background:white} li {padding:0 0 .5em .3em}
+blockquote, details {background:#e7f5ef;border-left:4px solid #008563;border-radius:4px;padding:.8em 1.1em;margin:1em 0}
+blockquote p {margin:0} summary {cursor:pointer;font-weight:600}
+code {font-size:.87em;background:#e4edeb;padding:.2em;overflow-wrap:anywhere}
+@media(max-width:540px){main{padding:1.2em 5%}body{font-size:16px}th,td{min-width:6rem;padding:.45em}}
+@media print {img,table {break-inside:avoid} h2,h3{break-after:avoid}.scroll{overflow:visible} body{font-size:11pt}}
+</style>
+<header><div>MINICAST &nbsp; / &nbsp; SD PRO &nbsp; · &nbsp; 240 × 240</div></header>
+<main><p><a href="MiniCast.html">Українська</a> · <strong>English</strong></p>
+<h1 id="minicast-turn-an-sd-pro-wi-fi-clock-into-a-display-for-windows-and-android">MiniCast · Turn an SD Pro Wi-Fi clock into a display for Windows and Android</h1>
+<p>Keep an eye on game FPS and temperatures without switching windows. When you leave the game, your regular system dashboard returns. Turn off your laptop and, after about 15 seconds, the clock shows the time, weather or sunset again. All it takes is the clock’s 240 × 240 screen and your home Wi-Fi.</p>
+<p><a href="https://s.click.aliexpress.com/e/_bMX1YUC4">View the clock on AliExpress</a> · Check the <a href="#firmware">hardware revision</a> before flashing. Identical cases can contain different boards.</p>
+<p><img src="docs/en/PC-Designs.png" alt="Five PC layouts with the same sample readings" /></p>
+<p><a href="https://github.com/mrtazyk94/MiniCast-SDPro/releases/tag/v0.10.0">Release 0.10.0</a> · <a href="#download">Downloads</a> · <a href="#wifi">First connection</a> · <a href="#pc">Windows</a> · <a href="#android">Android</a> · <a href="#layouts">Edit PC layouts on Android</a> · <a href="#firmware">Install firmware</a> · <a href="#help">Troubleshooting</a> · <a href="#build">Build from source</a></p>
+<p><a id="download"></a></p>
+<h2 id="downloads">Downloads</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>File</th>
+<th>Getting started</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows 10 or 11</td>
+<td><a href="downloads/MiniCastLive.exe">MiniCast Live 0.10.0</a></td>
+<td>Save the EXE in its own folder and run it. The app is portable and has no Windows code signature.</td>
+</tr>
+<tr>
+<td>Android 10 or later</td>
+<td><a href="downloads/MiniCast-Mirror-0.8.apk">MiniCast Mirror 0.8.0</a></td>
+<td>Open the APK on your phone. You can update an earlier installation in place if both APKs have the same signing key.</td>
+</tr>
+<tr>
+<td>Compatible SD Pro only</td>
+<td><a href="downloads/SDPro_MiniCast_0.3.2.bin">MiniCast 0.3.2 for ESP8266</a></td>
+<td>Check the board and read the <a href="#firmware">flashing precautions</a> first.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="downloads/SHA256SUMS.txt">SHA-256 checksums</a> · <a href="https://github.com/mrtazyk94/MiniCast-SDPro/releases/download/v0.10.0/MiniCast-0.10.zip">Complete project and guide</a></p>
+<p><strong>If the download does not start</strong>, open the <a href="https://github.com/mrtazyk94/MiniCast-SDPro/releases/tag/v0.10.0">release page</a> in a browser and expand <strong>Assets</strong>. You can also <a href="https://github.com/mrtazyk94/MiniCast-SDPro/archive/refs/heads/main.zip">download the main branch as a ZIP</a>, extract it and open the <code>downloads</code> folder.</p>
+<p><strong>Already running MiniCast 0.3.2?</strong> Download just the app you need. Both apps let you choose a clock face, change Wi-Fi, check the weather and switch sources. You can control the clock and edit PC layouts from Android without sharing your phone screen.</p>
+<p><strong>Switch to English.</strong> Both apps start in Ukrainian and remember your choice independently. In Windows, open <strong>УКР ▾</strong> in Live or <strong>УКР / English ▾</strong> in the clock panel and choose <strong>English</strong>. On Android, tap <strong>English</strong> at the top of the main screen. You can switch back to <strong>Українська</strong> at any time. The language setting affects the app and leaves the clock firmware unchanged.</p>
+<p><strong>Still seeing the factory Smart weather clock QR code?</strong> Start with <a href="#firmware">compatibility and installation</a>. The <code>MiniCast-XXXXXX</code> network appears after installing MiniCast.</p>
+<h2 id="why-we-built-minicast">Why we built MiniCast</h2>
+<p>The stock firmware accepted a picture of a performance graph. Seconds ticked by and the lines stayed put. We had uploaded a single JPEG to the photo album. Once the other themes were disabled, the clock kept showing that one image.</p>
+<p>For live readings, the PC or phone prepares a square image and the clock draws it immediately. Frames never go into the album. When the stream ends, the clock draws the time and weather itself.</p>
+<p>A single RGB565 frame takes <strong>115,200 bytes</strong>. The receiver sends four rows at a time over SPI, so the display buffer needs only 1,920 bytes. This works well for metrics, clock faces and previews. Windows does not recognize the clock as an extended desktop. You cannot drag a window onto it, and the game stays on your main screen.</p>
+<p><a id="wifi"></a></p>
+<h2 id="connect-for-the-first-time-or-switch-networks">Connect for the first time or switch networks</h2>
+<p><img src="docs/images/setup.png" alt="MiniCast hotspot, router connection and local IP address" /></p>
+<p><em>These screens were rendered from the firmware using sample data. Use the network name, password and address on your own clock.</em></p>
+<ol>
+<li><strong>Power on the clock.</strong> If it knows the network, use the app’s search and select the clock. If the previous router is out of range, wait about 25 seconds. The display will show <code>MiniCast-XXXXXX</code> and an eight-digit password.</li>
+<li><strong>Connect your phone or laptop to the clock.</strong> Open system Wi-Fi settings from the setup wizard. Choose the exact network shown on the clock and enter the eight digits. Stay connected even if the system warns that there is no internet access.</li>
+<li><strong>Return to the app and verify the clock.</strong> The clock’s address on its own hotspot is <code>192.168.4.1</code>. Check the device name. Ask the clock to scan for networks and select your <strong>2.4 GHz</strong> home Wi-Fi, or enter the name manually. WPA2-Personal is a good choice for the first test.</li>
+<li><strong>Enter the router’s Wi-Fi password.</strong> This is separate from the eight digits on the clock. Confirm and wait. The MiniCast hotspot may disappear immediately after the clock joins the router. Avoid sending the command again while it connects.</li>
+<li><strong>Reconnect the phone or PC to your home Wi-Fi.</strong> Search again and choose the clock, or enter the IP address it displayed after connecting. If you missed the address, use discovery or check the router’s connected devices.</li>
+</ol>
+<p>A laptop on <strong>5 GHz</strong> can talk to the clock on <strong>2.4 GHz</strong>. We tested this with one router. Both devices need to be able to reach each other. Guest Wi-Fi and client isolation can block local traffic.</p>
+<blockquote>
+<p><strong>Privacy.</strong> Anyone on the network can access the 0.3.2 panel without a PIN. Commands and frames travel over unencrypted local HTTP. Enter the router password only after verifying the clock’s hotspot. Keep the clock’s ports off the public internet. Sharing your entire screen can expose notifications and private windows.</p>
+</blockquote>
+<h2 id="clock-faces-daylight-and-weather-without-a-computer">Clock faces, daylight and weather without a computer</h2>
+<p><img src="docs/images/Faces.png" alt="Digital, Analog, Weather, Sun and Flip clock faces" /></p>
+<p>Under <strong>Clock face</strong>, choose one of five styles and a palette. Adjust brightness, seconds and the rotation interval. To keep one face, choose <strong>Selected face only</strong> in Live or turn rotation <strong>Off</strong> in Mirror. <strong>Save and show</strong> pauses streaming and displays the face. To resume metrics, open <strong>Sources</strong> and choose a PC or automatic selection.</p>
+<p>The clock syncs time over NTP and uses the Kyiv time zone. Changing the city changes the forecast. Enable weather, then select a city or enter coordinates. While showing a clock face, the clock sends those coordinates to <a href="https://open-meteo.com/">Open-Meteo</a> about every 20 minutes to update the forecast. Weather data © Open-Meteo, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+<details>
+<summary>See all 20 combinations of clock faces and palettes</summary>
+<p><img src="docs/images/Palettes.png" alt="Mint, Ocean, Amber and Light palettes" /></p>
+</details>
+<p><a id="pc"></a></p>
+<h2 id="windows-system-metrics-and-gaming">Windows · System metrics and gaming</h2>
+<p>Launch <strong>MiniCast Live</strong>. The setup wizard opens on first launch. Click <strong>Clock panel</strong> to return to it later. If you move Live to another computer, reconnect to the clock. Pairing files belong to the Windows account that created them.</p>
+<p><img src="docs/en/windows-main.png" alt="MiniCast Live main window with PC readings and source controls" /></p>
+<p>For a new clock, open <strong>Connection</strong> and click <strong>Windows Wi-Fi</strong>. Once you join the MiniCast hotspot, click <strong>Check direct connection</strong>. The wizard walks you through choosing a router and reconnecting. If the clock is already on your home network, use <strong>Find</strong> at the bottom of the page or enter the IP address.</p>
+<p><img src="docs/en/windows-wifi.png" alt="First connection wizard in MiniCast Live" /></p>
+<p>Choose a clock face and palette, then preview the result before saving.</p>
+<p><img src="docs/en/windows-dial.png" alt="Clock face selection and preview in Windows" /></p>
+<p>In <strong>Weather &amp; time</strong>, sync the clock with your PC, change the city or send a forecast from the computer.</p>
+<p><img src="docs/en/windows-city.png" alt="City, coordinates and time settings" /></p>
+<p><strong>Sources</strong> lists active devices. If several PCs share the same Wi-Fi, give each one a recognizable name in Live.</p>
+<p><img src="docs/en/windows-sources.png" alt="Available computers and phones in the source picker" /></p>
+<h3 id="customize-a-pc-layout">Customize a PC layout</h3>
+<p>Click <strong>Layout editor</strong>. Pick a style and assign metrics to six slots. Drag them in the preview or use the arrows to rearrange them. You can change each slot’s color, the background and the palette. Click <strong>Apply</strong> to save the layout on this PC.</p>
+<p><img src="docs/en/windows-editor.png" alt="Windows layout editor with metric choices, positions and colors" /></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Reading</th>
+<th>Data source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU temperature</td>
+<td>Run <a href="https://www.alcpu.com/CoreTemp/">Core Temp</a>. Live reads the available sensor data in the background.</td>
+</tr>
+<tr>
+<td>GPU temperature</td>
+<td>Live queries <a href="https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmthk/ns-d3dkmthk-_d3dkmt_adapter_perfdata">Windows display driver data</a>. When several adapters report temperatures, an active discrete GPU takes priority.</td>
+</tr>
+<tr>
+<td>SSD temperature</td>
+<td>Live polls a supported drive about every 15 seconds.</td>
+</tr>
+<tr>
+<td>FPS</td>
+<td>Run RivaTuner Statistics Server (RTSS) and keep a supported game in the foreground. FPS measures the game’s frame rate. The dashboard itself refreshes about once a second.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Even an integrated Radeon can report its own temperature. During testing the GPU sensor returned a different reading from Core Temp. All five default layouts show temperature next to GPU load. Giving GPU temperature a separate slot removes the duplicate label. Live never substitutes a CPU reading for a missing GPU temperature.</p>
+<h3 id="automatically-switch-to-game">Automatically switch to Game</h3>
+<p>In <strong>PC metrics</strong>, choose a regular layout such as <strong>Tiles</strong>. Set <strong>Switch to Game with FPS</strong> to <strong>On</strong> and click <strong>Save on clock</strong>. Launch a game and keep it in the foreground. When RTSS reports FPS, the frame rate and a small clock with seconds appear at the top. Return to the desktop to restore the regular layout.</p>
+<p><img src="docs/en/windows-game.png" alt="Choose the layout and automatic Game mode in the clock panel" /></p>
+<p><em>The screenshot uses Game as the main layout to show FPS, time and all three temperatures together.</em></p>
+<ul>
+<li><strong>Off</strong> keeps the chosen layout. To show Game all the time, make it the main layout.</li>
+<li><strong>Use each PC’s settings</strong> (<strong>As on PC</strong> on Android) lets the local app control that setting. Layout selection and automatic switching can be delegated independently.</li>
+<li>If the current layout already shows FPS, Live keeps it on screen. In Game, the clock occupies the first slot. Hiding that slot also hides the time.</li>
+</ul>
+<h3 id="show-a-monitor-window-region-or-photo">Show a monitor, window, region or photo</h3>
+<p>Click <strong>Screen &amp; photo</strong>, select the source and preview the framing. <strong>Fit entire image</strong> preserves the edges of a portrait photo. <strong>Fill square</strong> crops around the center.</p>
+<p><img src="docs/en/cast.png" alt="Native photo picker and framing controls in Live" /></p>
+<p>For a moving image, choose <strong>Display</strong>, <strong>Area</strong> or <strong>Window</strong>. Set <strong>Target FPS</strong> to <strong>1, 2, 3, 6</strong> or <strong>MAX · 10</strong>. These limits apply to the screen preview. Actual delivery depends on Wi-Fi and the receiver. The game FPS reading comes from RTSS and stays independent of this limit. Click <strong>Start sharing</strong> to begin. Stop sharing in Live to return to system metrics.</p>
+<p><img src="docs/en/windows-speed.png" alt="Windows screen sharing with the highest frame rate selected" /></p>
+<p><strong>Measured on an SD Pro running 0.3.2.</strong> The display acknowledged 27 synthetic frames in about 12 seconds. A moving counter sent from a PC averaged 1.93 FPS with Live’s standard checks. A separate test with fewer control requests averaged 2.56 FPS. Both measurements came from the same PC and Wi-Fi network. Expect a low-rate preview at those speeds. Check the app’s measured rate on your own network.</p>
+<p><a id="android"></a></p>
+<h2 id="android-set-up-the-clock-from-your-phone">Android · Set up the clock from your phone</h2>
+<p>Open <strong>MiniCast Mirror</strong> and tap <strong>Set up clock and Wi-Fi</strong>. If the clock is offline, follow the connection wizard. Tap <strong>Open phone Wi-Fi settings</strong>, select the hotspot shown on the display and return to Mirror. If the app does not recognize it automatically, tap <strong>Connected to MiniCast · Check</strong>. Tap <strong>Find 2.4 GHz networks</strong>, choose your router and enter its password. Check the MiniCast hotspot name and tap <strong>Connect clock to router</strong>. Rejoin your usual Wi-Fi on the phone and reopen Mirror.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>What you can do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wi-Fi</td>
+<td>Find the clock, enter an IP address or switch the clock to setup mode for a different router.</td>
+</tr>
+<tr>
+<td>Clock face</td>
+<td>Adjust the face, time, brightness, city, weather and rotation. A separate button applies brightness temporarily.</td>
+</tr>
+<tr>
+<td>Sources</td>
+<td>Choose a PC or Android device, use automatic selection, or pause. In manual mode, the clock waits for the chosen device if it disconnects.</td>
+</tr>
+<tr>
+<td>PC &amp; game</td>
+<td>Choose a layout and automatic game mode for all connected PCs, or <a href="#layouts">edit one PC’s layouts</a> on the phone.</td>
+</tr>
+<tr>
+<td>Photo</td>
+<td>Choose an image from the gallery, preview the crop and show it on the clock.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="layouts"></a></p>
+<h3 id="edit-pc-layouts-on-android">Edit PC layouts on Android</h3>
+<p><strong>Without a PC</strong>, tap <strong>Edit PC layouts on phone</strong> on Mirror’s main screen. The preview uses sample readings. Choose one of the five layouts, tap a metric to change it and drag it onto another slot to swap positions. Set colors per slot, choose a palette or background, and adjust automatic game mode. <strong>Save on phone</strong> saves all five layouts together. Use <strong>Export JSON</strong> or <strong>Import JSON</strong> to move a set between devices. Live’s <strong>Android</strong> window also supports JSON files.</p>
+<p><strong>To edit a connected PC</strong>, use MiniCast Live 0.10.0, Mirror 0.8.0 and a clock running MiniCast 0.3.2 on the same trusted local network. The layout session uses unencrypted TCP and UDP on port <strong>44391</strong>. The digits help you check the connection. They do not encrypt the data. Keep that port off the public internet.</p>
+<ol>
+<li><strong>On Windows</strong>, start sending PC metrics to this clock. Close the local layout editor and click <strong>Android</strong> in Live.</li>
+<li><strong>On your phone</strong>, go through <strong>Set up clock and Wi-Fi</strong> and connect to the same clock. Open <strong>PC &amp; game → Edit PC layouts on phone → Connect PC</strong>. Choose the PC you recognize from the list of visible sources.</li>
+<li><strong>In Live</strong>, click <strong>Search</strong>. If discovery fails, type the <strong>phone’s IP address</strong> from Mirror’s connection dialog into Live. Click <strong>Connect</strong>, compare all six digits on both screens, and approve on the PC only if they match. Keep the Windows dialog open while editing.</li>
+<li>If the sets differ, choose <strong>Load from PC</strong> to edit that PC’s layouts, or <strong>Keep mine</strong> to work with what is already in the phone editor. Loading from the PC leaves your saved phone copy intact.</li>
+<li>Tap <strong>Apply to PC</strong> and review the confirmation. This replaces <strong>all five layouts</strong> on the selected PC. <strong>PC only</strong> leaves the clock’s source and overrides unchanged. <strong>PC + display</strong> also selects this PC on the clock and changes both layout and automatic game mode to <strong>As on PC</strong>. Those two settings apply to all PCs using this clock.</li>
+<li>Close the Windows <strong>Android</strong> window or disconnect in Mirror when you finish. If the PC saved the layouts but the display did not change, check <strong>Sources</strong> and <strong>PC &amp; game</strong> on the clock.</li>
+</ol>
+<h3 id="test-screen-mirroring">Test screen mirroring</h3>
+<ol>
+<li>Tap <strong>‹ Screen</strong>. Under <strong>Frame rate limit (FPS)</strong>, choose <strong>1, 2, 4, 8 or 12</strong>. The default is <strong>2 FPS</strong>. For video, try <strong>8</strong> or <strong>12</strong>. The selected value is a ceiling. Mirror keeps the newest image while one upload is in progress, so slower connections skip intermediate frames.</li>
+<li>Tap <strong>Start mirroring</strong> and allow Android to share a single app or the entire screen. If the PC remains active, tap <strong>Show this phone</strong>. Use <strong>Color test · 4 s</strong> to check whether frames reach the display.</li>
+<li>For full-screen sharing, tap <strong>Go to home screen</strong> and open an ordinary photo in Gallery. Mirror hides its own settings window during capture. <a href="https://developer.android.com/security/fraud-prevention/activities#flag_secure">Protected Android content</a> can also appear black.</li>
+<li>To measure speed, play an unprotected video or scroll in the shared app. If notifications are enabled, Mirror reports the rate of fresh frames accepted by the clock over roughly two seconds. Repeated static images and diagnostic cards do not count. This measures delivery to the clock, independently of the video’s original frame rate.</li>
+<li>Stop mirroring in Mirror or from the Android notification. Switching to another source on the clock leaves Android’s capture permission active.</li>
+</ol>
+<p><a id="firmware"></a></p>
+<h2 id="install-minicast-on-a-factory-sd-pro">Install MiniCast on a factory SD Pro</h2>
+<blockquote>
+<p><strong>Flashing can leave the clock unable to boot.</strong> Skip this section if you already have MiniCast 0.3.2. MiniCast replaces the stock firmware. Recovery after a failed write or boot may require opening the device and using a USB-to-UART adapter. Before flashing, make a backup, obtain the exact factory recovery image and ensure stable power.</p>
+</blockquote>
+<p>This project targets <strong>SD Pro V1.0.6, ESP8266 / ESP-12, 4 MB flash, DIO 40 MHz, 4M3M memory layout, ST7789 240 × 240</strong>. The display uses GPIO 14, 13, 15, 0, 2 and 5. Compare your board with the <a href="https://github.com/michaeldale/smartclock-oss/blob/main/docs/specifications/hardware.md">SD Pro hardware reference</a>. The case and QR code alone cannot identify the revision. MiniCast uses USB-C for power and Wi-Fi for data.</p>
+<p>Our test unit initially displayed SD EN V1.1.8. After checking the model, we were able to install stock SD Pro 1.0.6 and connect it to a 2.4 GHz phone hotspot. That result applies to one unit. <strong>If your board or firmware differs, verify compatibility before using this BIN.</strong></p>
+<ol>
+<li>Download <code>SDPro_MiniCast_0.3.2.bin</code> and compare its SHA-256 hash with the <a href="downloads/SHA256SUMS.txt">checksums file</a>. In PowerShell, run <code>Get-FileHash .\SDPro_MiniCast_0.3.2.bin -Algorithm SHA256</code>.</li>
+<li>On a compatible factory version, open the clock’s IP address in a browser and locate <strong>Firmware Update (OTA)</strong>. Verify that it calls for <strong>SD PRO</strong> firmware. Stop if the model is missing, the page looks different or the update option is unavailable. Keep the <code>SDPro</code> filename prefix for the <a href="https://github.com/michaeldale/smartclock-oss#install">factory updater</a>.</li>
+<li>Select only that BIN, confirm once and wait for the clock to restart. Keep power connected. Wi-Fi may drop during the restart. If the reply gets lost, check the display and available Wi-Fi networks before taking any further action.</li>
+<li>When MiniCast appears, follow the <a href="#wifi">connection steps</a>. Live or Mirror handles everyday controls from then on.</li>
+</ol>
+<p><strong>Restore factory firmware.</strong> Connect directly to the clock’s Wi-Fi and use the recovery section at <a href="http://192.168.4.1/">192.168.4.1</a>. The receiver accepts only the original <code>SDPro_V1.0.6_20260525_174828.bin</code> image, 488,304 bytes, SHA-256 <code>058e2ebcb9a35bc6a8c4e18a5441a26a88fae74d0e7684053a3bdea496cf529b</code>. Obtain it from the seller. The public package excludes factory firmware, vendor archives and personal flash images. Restoring the program does not restore the entire flash memory.</p>
+<p><a id="help"></a></p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The MiniCast hotspot returns after setup</td>
+<td>Check the router’s network name, password, 2.4 GHz band and WPA2-Personal mode. Try a phone hotspot, using another device for setup.</td>
+</tr>
+<tr>
+<td>Discovery finds no clock</td>
+<td>Move from guest Wi-Fi to the main network. Check whether the router allows devices to reach each other. Try the clock’s IP manually. Clock discovery uses UDP 4217. Commands and frames use TCP 80.</td>
+</tr>
+<tr>
+<td>The PC is missing in the layout editor</td>
+<td>Start Live and send metrics to that same clock. Open the editor from <strong>PC &amp; game</strong> in the clock panel. For phone discovery, check UDP 44391 or enter the phone IP in Live. The session requires TCP 44391.</td>
+</tr>
+<tr>
+<td>Metrics disappear after saving a clock face</td>
+<td>Open <strong>Sources</strong> and select the PC or automatic selection. Make sure Live is running.</td>
+</tr>
+<tr>
+<td>FPS is blank</td>
+<td>Keep the game in the foreground and check RTSS support for that game. Switching to the desktop can clear the reading.</td>
+</tr>
+<tr>
+<td>A video preview runs below the selected limit</td>
+<td>Watch the delivery rate while the image is moving. Each frame is 115,200 bytes. Wi-Fi, the time to draw a frame and the receiver’s reply all affect throughput. A higher cap cannot guarantee a particular rate.</td>
+</tr>
+<tr>
+<td>The color bars appear, then the display goes dark</td>
+<td>Open a regular photo outside Mirror’s protected window. If the color bars are also missing, check the selected source.</td>
+</tr>
+<tr>
+<td>Weather stops updating during a game</td>
+<td>The receiver fetches forecasts while displaying a clock face. Switch to a face and check the time, or update the forecast manually from the phone or PC.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="build"></a></p>
+<h2 id="source-builds-and-tests">Source, builds and tests</h2>
+<ul>
+<li><a href="Windows">Windows</a> contains Live and the editor. On Windows with .NET Framework 4.x, run <code>.\tools\windows.ps1 -Test</code> from the project root. The output is <code>out\MiniCastLive.exe</code>. The optional <code>Start.cmd</code> launches the older browser-based Studio for compatibility. Live runs independently.</li>
+<li><a href="Android">Android</a> uses JDK 17, Android SDK Platform 35 and Build Tools 35.0.0. Set <code>JAVA_HOME</code> and <code>ANDROID_HOME</code>, run <code>python tools/android-tests.py</code>, then <code>python Android/build.py</code>. Without <code>MC_KEYSTORE</code> and <code>MC_PASSWORD</code>, the build creates a temporary test signing key. Keep your own key outside the repository. The private key for the distributed APK is not included.</li>
+<li><a href="Receiver">Receiver</a> contains the ESP8266 source, embedded web page and <a href="Receiver/licenses">component licenses</a>. Run <code>pio run -d Receiver</code>, then <code>python Receiver/tests/verify.py --image Receiver/.pio/build/sdpro/firmware.bin</code>. To check a factory image independently, add <code>--stock path_to_file</code>. For panel tests, run <code>node Receiver/tests/clock.cjs</code>, <code>node Receiver/tests/hub.cjs</code> and <code>node Receiver/tests/web.cjs</code>. You can build and run <code>logic.cpp</code> and <code>sources.cpp</code> on a PC with a C++17 compiler.</li>
+</ul>
+<h3 id="what-has-been-tested">What has been tested</h3>
+<p>On a physical SD Pro running a personalized build of MiniCast 0.3.2, we verified router connections, weather, NTP, layout switching and frame reception. The native Windows 0.9 panel read data from the physical receiver. We used synthetic images to test window and monitor sharing. An earlier version of Live was tested with World of Tanks for automatic Game mode and FPS readings. Screenshots and network names in this guide use sample data.</p>
+<p>The public receiver build generates its Wi-Fi hotspot credentials on the device. It was built and checked in software. This exact public BIN has not been flashed to the physical clock. Android checks include compilation and local tests for language choice, frame conversion, pacing and protocol behavior. Testing the new app on a physical Android phone, including sustained video throughput, remains a separate step.</p>
+</main></html>

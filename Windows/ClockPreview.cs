@@ -7,8 +7,10 @@ using System.Globalization;
 // Native approximate preview of the five LCD faces. Never substitute sample readings.
 internal sealed class ClockPreview
 {
-    internal static readonly string[] Faces={"Цифри","Стрілки","Погода","Сонце","Фліп"};
-    internal static readonly string[] Themes={"М’ята","Океан","Бурштин","Світла"};
+    internal static string[] Faces {get{return FacesText.Current;}}
+    static readonly UiLang.Names FacesText=new UiLang.Names(new[]{"Цифри","Стрілки","Погода","Сонце","Фліп"});
+    internal static string[] Themes {get{return ThemesText.Current;}}
+    static readonly UiLang.Names ThemesText=new UiLang.Names(new[]{"М’ята","Океан","Бурштин","Світла"});
     internal static readonly int[][] Colors={
         new[]{0x061917,0x103431,0xf3fff9,0x9cbdb7,0x50f1bc,0xffd17c},
         new[]{0x091730,0x152b50,0xf2f8ff,0x90b5de,0x67c9ff,0xffd084},
@@ -80,8 +82,8 @@ internal sealed class ClockPreview
         g.Clear(colors[0]);
         bool real=d.enabled && weather!=null && weather.weather && d.Same(weather);
         string hh=now.ToString("HH"),mm=now.ToString("mm"),ss=now.ToString("ss");
-        string date="НД ПН ВТ СР ЧТ ПТ СБ".Split(' ')[(int)now.DayOfWeek]+" "+now.ToString("dd")+" "+
-            "СІЧ ЛЮТ БЕР КВІ ТРА ЧЕР ЛИП СЕР ВЕР ЖОВ ЛИС ГРУ".Split(' ')[now.Month-1];
+        string date=UiLang.T("НД ПН ВТ СР ЧТ ПТ СБ").Split(' ')[(int)now.DayOfWeek]+" "+now.ToString("dd")+" "+
+            UiLang.T("СІЧ ЛЮТ БЕР КВІ ТРА ЧЕР ЛИП СЕР ВЕР ЖОВ ЛИС ГРУ").Split(' ')[now.Month-1];
         if(d.face==1){
             for(int i=0;i<60;i++){
                 double a=i*Math.PI/30;
@@ -102,7 +104,7 @@ internal sealed class ClockPreview
             }
             Text(d.seconds?ss:now.ToString("yyyy"),120,208,22,5);
         }else{
-            Text(d.face==0?date:d.face==2?"ПОГОДА":"СОНЦЕ",65,23,16,2,104);
+            Text(d.face==0?date:d.face==2?UiLang.T("ПОГОДА"):UiLang.T("СОНЦЕ"),65,23,16,2,104);
             Text(d.face==0?(d.seconds?":"+ss:now.ToString("yyyy")):hh+":"+mm+(d.seconds?":"+ss:""),180,23,16,4,91);
             Line(15,42,225,42,1,3);
             if(d.seconds)Line(15,42,15+now.Second*3.55f,42,4,3);
@@ -113,27 +115,27 @@ internal sealed class ClockPreview
                 if(real){
                     int v=weather.code;
                     Icon(45,193,v);
-                    Text(v==0?"ЯСНО":v<3?"МІНЛИВО":v<45?"ХМАРНО":v<50?"ТУМАН":v>=95?"ГРОЗА":v>=71&&v<80?"СНІГ":"ДОЩ",112,194,14,2,78);
+                    Text(v==0?UiLang.T("ЯСНО"):v<3?UiLang.T("МІНЛИВО"):v<45?UiLang.T("ХМАРНО"):v<50?UiLang.T("ТУМАН"):v>=95?UiLang.T("ГРОЗА"):v>=71&&v<80?UiLang.T("СНІГ"):UiLang.T("ДОЩ"),112,194,14,2,78);
                     Text(Temp(weather.temp),188,194,28,4,67);
-                }else Text(d.enabled?"Очікуємо прогноз":now.ToString("yyyy"),120,194,17,4);
+                }else Text(d.enabled?UiLang.T("Очікуємо прогноз"):now.ToString("yyyy"),120,194,17,4);
             }else if(!real){
-                Text(d.enabled?"Очікуємо прогноз":"Погоду вимкнено",120,125,19,3);
+                Text(d.enabled?UiLang.T("Очікуємо прогноз"):UiLang.T("Погоду вимкнено"),120,125,19,3);
             }else if(d.face==2){
                 Icon(47,89,weather.code);
                 Text(Temp(weather.temp),157,91,57,2,135);
-                Text("ВІДЧУТНО  "+Temp(weather.feels),120,141,15,3);
+                Text(UiLang.T("ВІДЧУТНО  ")+Temp(weather.feels),120,141,15,3);
                 Text(Temp(weather.low),37,166,16,4,51);Text(Temp(weather.high),201,166,16,5,51);
                 Line(65,165,175,165,1,6);
                 double f=(weather.temp-(double)weather.low)/Math.Max(1,weather.high-(double)weather.low);
                 Line(65,165,65+110*(float)Math.Max(0,Math.Min(1,f)),165,4,6);
-                Panel(12,189,216,39);Text(weather.humidity+"%",65,209,18,2,76);Text(weather.wind+" КМ/Г",166,209,16,4,104);
+                Panel(12,189,216,39);Text(weather.humidity+"%",65,209,18,2,76);Text(weather.wind+UiLang.T(" КМ/Г"),166,209,16,4,104);
             }else{
                 int len=weather.sunset-weather.sunrise;
                 double t=Math.Max(0,Math.Min(1,(now.TimeOfDay.TotalMinutes-weather.sunrise)/Math.Max(1,len)));
                 for(int j=0;j<=60;j++)Dot(24+3.2f*j,134-68*(float)Math.Sin(j*Math.PI/60),1.8f,j<=t*60?4:3);
                 Dot((float)(24+192*t),134-68*(float)Math.Sin(t*Math.PI),10,5);
                 Line(16,134,224,134,4,2);Text(Time(weather.sunrise),46,155,18,2);Text(Time(weather.sunset),193,155,18,2);
-                Panel(12,179,216,48);Text("ТРИВАЛІСТЬ ДНЯ",84,204,13,3);Text(len>0?Time(len):"—",183,204,21,5);
+                Panel(12,179,216,48);Text(UiLang.T("ТРИВАЛІСТЬ ДНЯ"),84,204,13,3);Text(len>0?Time(len):"—",183,204,21,5);
             }
         }
         int shade=(100-d.brightness)*11/10;

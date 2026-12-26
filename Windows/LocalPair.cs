@@ -170,14 +170,14 @@ internal static class LocalPair
     {
         if (data == null) return;
         string lan = address != "192.168.4.1" && Live.PrivateAddress(address)
-            ? "Панель у локальній мережі\nhttp://" + address + "/\n\n" : "";
-        string text = lan + "Пряме підключення до годинника\nWi-Fi     "+data.ap+
-            "\nПароль Wi-Fi     "+data.pass+"\nПанель     http://192.168.4.1/";
+            ? UiLang.T("Панель у локальній мережі\nhttp://") + address + "/\n\n" : "";
+        string text = lan + UiLang.T("Пряме підключення до годинника\nWi-Fi     ")+data.ap+
+            UiLang.T("\nПароль Wi-Fi     ")+data.pass+UiLang.T("\nПанель     http://192.168.4.1/");
         if (!publicClock && !String.IsNullOrEmpty(data.pin) && !String.IsNullOrEmpty(data.lanPin))
-            text += "\n\nЛише для прошивок до 0.3.1\nPIN у мережі роутера     "+data.lanPin+
-                    "\nPIN прямої мережі     "+data.pin;
-        text += "\n\nКористуйтеся лише довіреною мережею.";
-        MessageBox.Show(owner, text, "MiniCast Live 0.9   •   Підключення", MessageBoxButtons.OK,
+            text += UiLang.T("\n\nЛише для прошивок до 0.3.1\nPIN у мережі роутера     ")+data.lanPin+
+                    UiLang.T("\nPIN прямої мережі     ")+data.pin;
+        text += UiLang.T("\n\nКористуйтеся лише довіреною мережею.");
+        MessageBox.Show(owner, text, UiLang.T("MiniCast Live 0.10.0   •   Підключення"), MessageBoxButtons.OK,
             MessageBoxIcon.Information);
     }
 }

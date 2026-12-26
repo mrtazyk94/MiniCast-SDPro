@@ -30,7 +30,7 @@ internal sealed class DeskEditor : Form
     DeskDesign Current { get { return draft.Current; } }
     bool syncing, accepted, noteError;
     int selected=-1, origin=-1, over=-1;
-    readonly string hint = "Перетягуйте показники на прев’ю. Усі п’ять макетів зберігаються на цьому ПК.";
+    readonly string hint = UiLang.T("Перетягуйте показники на прев’ю. Усі п’ять макетів зберігаються на цьому ПК.");
 
     static T Put<T>(Control parent, T item, int x, int y, int w, int h) where T:Control
     {
@@ -63,7 +63,7 @@ internal sealed class DeskEditor : Form
         b.FlatAppearance.MouseDownBackColor=Rgb(rgb);
         b.FlatAppearance.BorderColor=Edge;
         b.FlatAppearance.BorderSize=1;
-        tips.SetToolTip(b,"Змінити колір  #" + rgb.ToString("X6"));
+        tips.SetToolTip(b,UiLang.T("Змінити колір  #") + rgb.ToString("X6"));
     }
 
     void SetColor(int slot)
@@ -115,13 +115,13 @@ internal sealed class DeskEditor : Form
         var row=rows[slot]=Put(parent,new Panel(),10,48+slot*44,396,42);
         int index=slot+1;
         var number=numbers[slot]=Btn(row,index.ToString(),6,5,31,32,Paper,Soft);
-        number.AccessibleName="Підсвітити позицію "+index;
-        tips.SetToolTip(number,"Знайти на екрані");
+        number.AccessibleName=UiLang.T("Підсвітити позицію ")+index;
+        tips.SetToolTip(number,UiLang.T("Знайти на екрані"));
         number.Click+=delegate { SelectSlot(selected==slot ? -1 : slot); };
         var pick=picks[slot]=Put(row,new ComboBox { DropDownStyle=ComboBoxStyle.DropDownList,
             FlatStyle=FlatStyle.Flat, Font=new Font("Segoe UI",15,FontStyle.Regular,GraphicsUnit.Pixel),
             DrawMode=DrawMode.OwnerDrawFixed, ItemHeight=24, DropDownWidth=320,
-            IntegralHeight=false, DropDownHeight=DeskMetrics.Keys.Length*24+4, AccessibleName="Показник "+index },45,5,213,30);
+            IntegralHeight=false, DropDownHeight=DeskMetrics.Keys.Length*24+4, AccessibleName=UiLang.T("Показник ")+index },45,5,213,30);
         pick.Items.AddRange(DeskMetrics.Titles);
         pick.DrawItem+=delegate(object sender,DrawItemEventArgs e) {
             if (e.Index<0 || e.Index>=DeskMetrics.Keys.Length) return;
@@ -134,7 +134,7 @@ internal sealed class DeskEditor : Form
             TextRenderer.DrawText(e.Graphics,DeskMetrics.Titles[e.Index],pick.Font,rect,e.Index==0?Soft:Ink,flags);
             if (popup && e.Index!=0) {
                 var v=DeskMetrics.Read(DeskMetrics.Keys[e.Index],data,DateTime.Now);
-                TextRenderer.DrawText(e.Graphics,v.Value=="—" ? "немає даних" : v.Value+v.Unit,
+                TextRenderer.DrawText(e.Graphics,v.Value=="—" ? UiLang.T("немає даних") : v.Value+v.Unit,
                     pick.Font,rect,v.Value=="—" ? Soft : Green,flags | TextFormatFlags.Right);
             }
         };
@@ -149,15 +149,15 @@ internal sealed class DeskEditor : Form
             Sync(slot);
         };
         var sw=colors[slot]=Btn(row,"",266,5,38,32,Paper,Ink);
-        sw.AccessibleName="Колір показника "+index;
+        sw.AccessibleName=UiLang.T("Колір показника ")+index;
         sw.Click+=delegate { SelectSlot(slot); SetColor(slot); };
         for (int i=0; i<2; i++)
         {
             int to=slot+(i==0 ? -1 : 1);
             var move=Btn(row, i==0?"↑":"↓",313+i*38,5,34,32,Paper,Ink);
             move.Enabled=to>=0 && to<6;
-            move.AccessibleName="Перемістити позицію "+index+(i==0?" вгору":" вниз");
-            tips.SetToolTip(move, i==0?"На позицію вище":"На позицію нижче");
+            move.AccessibleName=UiLang.T("Перемістити позицію ")+index+(i==0?UiLang.T(" вгору"):UiLang.T(" вниз"));
+            tips.SetToolTip(move, i==0?UiLang.T("На позицію вище"):UiLang.T("На позицію нижче"));
             move.Click+=delegate { MoveSlot(slot,to); };
         }
     }
@@ -179,7 +179,7 @@ internal sealed class DeskEditor : Form
             draft.Active=index;
             Sync(-1);
         };
-        tips.SetToolTip(tab,"Відкрити макет «"+tab.Text+"»");
+        tips.SetToolTip(tab,UiLang.T("Відкрити макет «")+tab.Text+UiLang.Text("»","”"));
     }
 
     void Theme(Panel parent,int index)
@@ -189,7 +189,7 @@ internal sealed class DeskEditor : Form
         b.FlatAppearance.BorderSize=1;
         b.FlatAppearance.BorderColor=Edge;
         b.FlatAppearance.MouseOverBackColor=Rgb(p[0]);
-        b.AccessibleName="Палітра «"+DeskDesign.Themes[index]+"»";
+        b.AccessibleName=UiLang.T("Палітра «")+DeskDesign.Themes[index]+UiLang.Text("»","”");
         tips.SetToolTip(b,b.AccessibleName);
         b.Paint+=delegate(object sender,PaintEventArgs e) {
             var g=e.Graphics;
@@ -256,9 +256,9 @@ internal sealed class DeskEditor : Form
         fpsStatus.ForeColor=state==RtssFps.State.Denied || state==RtssFps.State.Unsupported ?
             Color.FromArgb(165,60,28) : Green;
         fpsStatus.Text=state==RtssFps.State.Ready ? "RTSS   •   "+DeskMetrics.Read("fps",data,DateTime.Now).Value+" FPS" :
-            state==RtssFps.State.Denied ? "RTSS   •   Немає доступу до FPS" :
-            state==RtssFps.State.Unsupported ? "RTSS   •   Формат даних не підтримується" :
-            "RTSS готовий   •   Чекаю на активну гру";
+            state==RtssFps.State.Denied ? UiLang.T("RTSS   •   Немає доступу до FPS") :
+            state==RtssFps.State.Unsupported ? UiLang.T("RTSS   •   Формат даних не підтримується") :
+            UiLang.T("RTSS готовий   •   Чекаю на активну гру");
         var old=canvas.Image;
         canvas.Image=DashboardArt.Render(Current,data,DateTime.Now);
         if (old!=null) old.Dispose();
@@ -303,7 +303,7 @@ internal sealed class DeskEditor : Form
     {
         draft=original.Copy(); sample=getValues; apply=onApply; readClock=getClock;
         data=sample();
-        Text="MiniCast Live   •   Дизайн екрана ПК";
+        Text=UiLang.T("MiniCast Live   •   Дизайн екрана ПК");
         StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.FixedSingle;
         MinimizeBox=MaximizeBox=ShowInTaskbar=false;
@@ -312,15 +312,15 @@ internal sealed class DeskEditor : Form
         AutoScaleMode=AutoScaleMode.None;
         ClientSize=new Size(816,566);
         AutoScroll=true;
-        Caption(this,"Дизайн екрана",22,12,190,48,23,true);
+        Caption(this,UiLang.T("Дизайн екрана"),22,12,190,48,23,true);
         for (int i=0;i<tabs.Length;i++) LayoutTab(this,i);
 
         var left=Put(this,new Panel { BackColor=Color.White },22,75,338,416);
-        Caption(left,"Перегляд",17,7,188,34,18,true);
+        Caption(left,UiLang.T("Перегляд"),17,7,188,34,18,true);
         Caption(left,"240 × 240",229,9,92,30,14,false).TextAlign=ContentAlignment.MiddleRight;
         Put(left,canvas,17,46,304,304);
         canvas.SizeMode=PictureBoxSizeMode.StretchImage;
-        canvas.AccessibleName="Попередній перегляд з переставлянням показників";
+        canvas.AccessibleName=UiLang.T("Попередній перегляд з переставлянням показників");
         canvas.Cursor=Cursors.Hand;
         canvas.Paint+=Overlay;
         canvas.MouseDown+=delegate(object sender,MouseEventArgs e) {
@@ -344,56 +344,56 @@ internal sealed class DeskEditor : Form
             if (!canvas.Capture) { origin=over=-1; canvas.Cursor=Cursors.Hand; canvas.Invalidate(); }
         };
         Put(left,autoGame,17,354,304,26);
-        autoGame.Text="Автоматично вмикати «Гру» за FPS";
+        autoGame.Text=UiLang.T("Автоматично вмикати «Гру» за FPS");
         autoGame.Cursor=Cursors.Hand;
-        tips.SetToolTip(autoGame,"Якщо вибраний макет не містить FPS, під час гри на екрані буде макет «Гра».");
+        tips.SetToolTip(autoGame,UiLang.T("Якщо вибраний макет не містить FPS, під час гри на екрані буде макет «Гра»."));
         autoGame.CheckedChanged+=delegate {
             if (syncing) return;
             Remember(); draft.AutoGame=autoGame.Checked; Sync(-1);
         };
         fpsStatus=Caption(left,"",17,381,304,26,14,false);
-        tips.SetToolTip(fpsStatus,"Відкрийте гру на передньому плані. FPS з’явиться після кількох вимірювань RivaTuner.");
+        tips.SetToolTip(fpsStatus,UiLang.T("Відкрийте гру на передньому плані. FPS з’явиться після кількох вимірювань RivaTuner."));
         Put(left,startRtss,17,381,304,26);
-        startRtss.Text="Запустити RivaTuner для FPS";
+        startRtss.Text=UiLang.T("Запустити RivaTuner для FPS");
         startRtss.TextAlign=ContentAlignment.MiddleLeft;
         startRtss.LinkColor=startRtss.VisitedLinkColor=Green;
         startRtss.LinkClicked+=delegate {
             try {
                 if (!RtssFps.Start())
-                    MessageBox.Show(this,"Запустіть RivaTuner Statistics Server (RTSS) вручну. Для інших показників він не потрібен.",
-                        "FPS у грі",MessageBoxButtons.OK,MessageBoxIcon.Information);
+                    MessageBox.Show(this,UiLang.T("Запустіть RivaTuner Statistics Server (RTSS) вручну. Для інших показників він не потрібен."),
+                        UiLang.T("FPS у грі"),MessageBoxButtons.OK,MessageBoxIcon.Information);
             }
             catch (System.ComponentModel.Win32Exception ex) {
-                if (ex.NativeErrorCode!=1223) MessageBox.Show(this,"Запустіть RivaTuner Statistics Server вручну.","FPS у грі");
+                if (ex.NativeErrorCode!=1223) MessageBox.Show(this,UiLang.T("Запустіть RivaTuner Statistics Server вручну."),UiLang.T("FPS у грі"));
             }
-            catch (Exception) { MessageBox.Show(this,"Не вдалося відкрити RTSS. Інші показники доступні.","FPS у грі"); }
+            catch (Exception) { MessageBox.Show(this,UiLang.T("Не вдалося відкрити RTSS. Інші показники доступні."),UiLang.T("FPS у грі")); }
         };
         var right=Put(this,new Panel { BackColor=Color.White },378,75,416,416);
-        Caption(right,"Показники",16,7,155,34,18,true);
-        var reset=Btn(right,"Відновити макет",242,7,161,34,Color.White,Green);
-        tips.SetToolTip(reset,"Повернути початкові показники й кольори цього макета");
+        Caption(right,UiLang.T("Показники"),16,7,155,34,18,true);
+        var reset=Btn(right,UiLang.T("Відновити макет"),242,7,161,34,Color.White,Green);
+        tips.SetToolTip(reset,UiLang.T("Повернути початкові показники й кольори цього макета"));
         reset.Click+=delegate { Remember(); draft.Designs[draft.Active]=DeskDesign.Default(draft.Active); Sync(-1); };
         for (int i=0;i<6;i++) Row(right,i);
-        Caption(right,"Палітра",16,315,96,38,18,true);
+        Caption(right,UiLang.T("Палітра"),16,315,96,38,18,true);
         Put(right,tint,121,317,180,34);
-        tint.Text="Кольорові цифри";
+        tint.Text=UiLang.T("Кольорові цифри");
         tint.Cursor=Cursors.Hand;
         tint.CheckedChanged+=delegate {
             if (syncing) return;
             Remember(); Current.TintValues=tint.Checked; Sync(-1);
         };
-        Caption(right,"Тло",306,316,42,36,14,true).TextAlign=ContentAlignment.MiddleRight;
+        Caption(right,UiLang.T("Тло"),306,316,42,36,14,true).TextAlign=ContentAlignment.MiddleRight;
         bg=Btn(right,"",356,320,38,30,Paper,Ink);
-        bg.AccessibleName="Колір тла"; bg.Click+=delegate { SetColor(-1); };
+        bg.AccessibleName=UiLang.T("Колір тла"); bg.Click+=delegate { SetColor(-1); };
         for (int i=0;i<6;i++) Theme(right,i);
         note=Caption(this,hint,23,499,345,56,14,false);
-        back=Btn(this,"↶  Назад",378,507,112,42,Color.White,Green);
+        back=Btn(this,UiLang.T("↶  Назад"),378,507,112,42,Color.White,Green);
         back.Enabled=false;
-        tips.SetToolTip(back,"Скасувати останню зміну  ·  Ctrl+Z");
+        tips.SetToolTip(back,UiLang.T("Скасувати останню зміну  ·  Ctrl+Z"));
         back.Click+=delegate { Undo(); };
-        var cancel=Btn(this,"Скасувати",501,507,125,42,Color.White,Ink);
+        var cancel=Btn(this,UiLang.T("Скасувати"),501,507,125,42,Color.White,Ink);
         cancel.Click+=delegate { Close(); };
-        var ok=Btn(this,"Застосувати",637,507,157,42,Green,Color.White);
+        var ok=Btn(this,UiLang.T("Застосувати"),637,507,157,42,Green,Color.White);
         ok.Click+=delegate {
             for (int i=0;i<draft.Designs.Length;i++)
                 if (!draft.Designs[i].Visible())
@@ -401,14 +401,14 @@ internal sealed class DeskEditor : Form
                     draft.Active=i; Sync(0);
                     noteError=true;
                     note.ForeColor=Color.FromArgb(165,60,28);
-                    note.Text="У макеті «"+DeskDesign.Styles[i]+"» залиште хоча б один показник.";
+                    note.Text=UiLang.T("У макеті «")+DeskDesign.Styles[i]+UiLang.T("» залиште хоча б один показник.");
                     return;
                 }
             try { apply(draft.Copy()); }
             catch (Exception) {
                 noteError=true;
                 note.ForeColor=Color.FromArgb(165,60,28);
-                note.Text="Не вдалося зберегти дизайн. Перевірте доступ до папки MiniCast у LocalAppData.";
+                note.Text=UiLang.T("Не вдалося зберегти дизайн. Перевірте доступ до папки MiniCast у LocalAppData.");
                 return;
             }
             accepted=true;
@@ -425,7 +425,7 @@ internal sealed class DeskEditor : Form
         Shown+=delegate { refresh.Start(); Focus(); };
         FormClosing+=delegate(object sender,FormClosingEventArgs e) {
             if (!accepted && e.CloseReason==CloseReason.UserClosing && undo.Count>0 &&
-                MessageBox.Show(this,"Закрити редактор без збереження змін?", "Дизайн екрана",
+                MessageBox.Show(this,UiLang.T("Закрити редактор без збереження змін?"), UiLang.T("Дизайн екрана"),
                   MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)
                 e.Cancel=true;
         };

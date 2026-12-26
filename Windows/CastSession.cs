@@ -6,6 +6,37 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+// A rate is a ceiling, not a queue. Start the next capture only after the
+// clock has answered. Time spent capturing, encoding and sending counts too.
+internal sealed class CastPace
+{
+    internal static readonly int[] Rates={1,2,3,6,10};
+    internal static int IntervalFor(int index)
+    {
+        int fps=Rates[index];
+        return (1000+fps-1)/fps;
+    }
+    internal static int NextDelay(int interval,int started,int now)
+    {
+        uint elapsed=unchecked((uint)(now-started));
+        return elapsed>=interval ? 1 : interval-(int)elapsed;
+    }
+    int since,delivered;
+    internal double? Actual {get;private set;}
+    internal void Reset(int now)
+    {
+        Actual=null;delivered=0;since=now;
+    }
+    internal void Confirm(int now)
+    {
+        ++delivered;
+        uint elapsed=unchecked((uint)(now-since));
+        if(elapsed<1000)return;
+        Actual=1000.0*delivered/elapsed;
+        since=now;delivered=0;
+    }
+}
+
 // The chooser returns a one-session, local-only grant. No files, screen coordinates
 // or window names are saved. The sender owns each bitmap returned from Frame().
 internal sealed class CastSession : IDisposable
@@ -16,6 +47,7 @@ internal sealed class CastSession : IDisposable
     int epoch, began;
     bool disposed;
     internal bool Active { get { return current!=null; } }
+    internal bool Moving { get { return Active && current.Kind!=CastKind.Photo; } }
     internal string Caption { get { return Active ? current.Title : ""; } }
     internal string Error { get; private set; }
     internal int Interval { get { return Active ? current.Interval : 1000; } }
@@ -78,8 +110,8 @@ internal sealed class CastSession : IDisposable
         catch(Exception)
         {
             Error=current.Kind==CastKind.Window
-                ? "Вікно недоступне. Розгорніть його й виберіть знову."
-                : "Джерело недоступне. Виберіть його знову.";
+                ? UiLang.T("Вікно недоступне. Розгорніть його й виберіть знову.")
+                : UiLang.T("Джерело недоступне. Виберіть його знову.");
             Stop();
             return null;
         }
@@ -116,10 +148,10 @@ internal sealed class CastChoice : IDisposable
     internal string Title { get {
         switch(Kind)
         {
-            case CastKind.Photo: return "Фото";
-            case CastKind.Desktop: return "Монітор";
-            case CastKind.Region: return "Ділянка екрана";
-            default: return "Вікно";
+            case CastKind.Photo: return UiLang.T("Фото");
+            case CastKind.Desktop: return UiLang.T("Монітор");
+            case CastKind.Region: return UiLang.T("Ділянка екрана");
+            default: return UiLang.T("Вікно");
         }
     }}
     public void Dispose()
